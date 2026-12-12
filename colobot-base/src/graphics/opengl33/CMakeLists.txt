@@ -15,6 +15,7 @@ target_sources(Colobot-Base PRIVATE
     glframebuffer.h
     glutil.cpp
     glutil.h
+    glvideo.cpp
 )
 
 if(COLOBOT_DEVELOPMENT_MODE)

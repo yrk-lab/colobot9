@@ -38,7 +38,7 @@
 
 #include "graphics/core/device.h"
 #include "graphics/engine/engine.h"
-#include "graphics/opengl33/glutil.h"
+#include "graphics/core/video.h"
 
 #include "level/robotmain.h"
 
@@ -80,7 +80,6 @@ struct ApplicationPrivate
     //! Main game window
     SDL_Window *window;
     //! Main game OpenGL context
-    SDL_GLContext glcontext;
     //! Currently handled event
     SDL_Event currentEvent;
     //! Mouse motion event to be handled
@@ -97,7 +96,6 @@ struct ApplicationPrivate
         SDL_memset(&currentEvent, 0, sizeof(SDL_Event));
         SDL_memset(&lastMouseMotionEvent, 0, sizeof(SDL_Event));
         window = nullptr;
-        glcontext = nullptr;
         joystick = nullptr;
         joystickTimer = 0;
         haptic = nullptr;
@@ -144,11 +142,7 @@ CApplication::~CApplication()
         m_private->joystick = nullptr;
     }
 
-    if (m_private->glcontext != nullptr)
-    {
-        SDL_GL_DeleteContext(m_private->glcontext);
-        m_private->glcontext = nullptr;
-    }
+    Gfx::DestroyVideoContext();
 
     if (m_private->window != nullptr)
     {
@@ -716,7 +710,7 @@ void CApplication::ReloadResources()
 
 bool CApplication::CreateVideoSurface()
 {
-    Uint32 videoFlags = SDL_WINDOW_OPENGL;
+    Uint32 videoFlags = Gfx::VideoWindowFlags();
 
     if (m_deviceConfig->fullScreen)
         videoFlags |= SDL_WINDOW_FULLSCREEN;
@@ -726,16 +720,16 @@ bool CApplication::CreateVideoSurface()
 
     // Set OpenGL attributes
 
-    SDL_GL_SetAttribute(SDL_GL_RED_SIZE,   m_deviceConfig->redSize);
-    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, m_deviceConfig->greenSize);
-    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE,  m_deviceConfig->blueSize);
-    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, m_deviceConfig->alphaSize);
+    Gfx::SetVideoAttribute(SDL_GL_RED_SIZE,   m_deviceConfig->redSize);
+    Gfx::SetVideoAttribute(SDL_GL_GREEN_SIZE, m_deviceConfig->greenSize);
+    Gfx::SetVideoAttribute(SDL_GL_BLUE_SIZE,  m_deviceConfig->blueSize);
+    Gfx::SetVideoAttribute(SDL_GL_ALPHA_SIZE, m_deviceConfig->alphaSize);
 
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, m_deviceConfig->depthSize);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, m_deviceConfig->stencilSize);
+    Gfx::SetVideoAttribute(SDL_GL_DEPTH_SIZE, m_deviceConfig->depthSize);
+    Gfx::SetVideoAttribute(SDL_GL_STENCIL_SIZE, m_deviceConfig->stencilSize);
 
     if (m_deviceConfig->doubleBuf)
-        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        Gfx::SetVideoAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
     std::string value;
 
@@ -745,8 +739,8 @@ bool CApplication::CreateVideoSurface()
     {
         if ((m_glMajor >= 0) && (m_glMinor >= 0))
         {
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, m_glMajor);
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, m_glMinor);
+            Gfx::SetVideoAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, m_glMajor);
+            Gfx::SetVideoAttribute(SDL_GL_CONTEXT_MINOR_VERSION, m_glMinor);
 
             GetLogger()->Info("Requesting OpenGL context version %%.%%", m_glMajor, m_glMinor);
         }
@@ -757,8 +751,8 @@ bool CApplication::CreateVideoSurface()
 
         sscanf(value.c_str(), "%d.%d", &major, &minor);
 
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, major);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, minor);
+        Gfx::SetVideoAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, major);
+        Gfx::SetVideoAttribute(SDL_GL_CONTEXT_MINOR_VERSION, minor);
 
         GetLogger()->Info("Requesting OpenGL context version %%.%%", major, minor);
     }
@@ -789,7 +783,7 @@ bool CApplication::CreateVideoSurface()
 
     if (profile != 0)
     {
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, profile);
+        Gfx::SetVideoAttribute(SDL_GL_CONTEXT_PROFILE_MASK, profile);
 
         switch (profile)
         {
@@ -810,8 +804,8 @@ bool CApplication::CreateVideoSurface()
     {
         if (msaa > 1)
         {
-            SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-            SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, msaa);
+            Gfx::SetVideoAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
+            Gfx::SetVideoAttribute(SDL_GL_MULTISAMPLESAMPLES, msaa);
 
             GetLogger()->Info("Using MSAA on default framebuffer (%% samples)", msaa);
         }
@@ -820,14 +814,18 @@ bool CApplication::CreateVideoSurface()
     /* If hardware acceleration specifically requested, this will force the hw accel
        and fail with error if not available */
     if (m_deviceConfig->hardwareAccel)
-        SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
+        Gfx::SetVideoAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 
     m_private->window = SDL_CreateWindow(m_windowTitle.c_str(),
                                          SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                          m_deviceConfig->size.x, m_deviceConfig->size.y,
                                          videoFlags);
 
-    m_private->glcontext = SDL_GL_CreateContext(m_private->window);
+    if (!Gfx::CreateVideoContext(m_private->window))
+    {
+        GetLogger()->Error("Could not create the drawing context: %%", SDL_GetError());
+        return false;
+    }
 
     int vsync = 0;
     if (GetConfigFile().GetIntProperty("Setup", "VSync", vsync))
@@ -846,7 +844,7 @@ bool CApplication::CreateVideoSurface()
 void CApplication::TryToSetVSync()
 {
     int vsync = m_engine->GetVSync();
-    int result = SDL_GL_SetSwapInterval(vsync);
+    int result = Gfx::SetSwapInterval(vsync);
     if (result == -1)
     {
         switch (vsync)
@@ -863,7 +861,7 @@ void CApplication::TryToSetVSync()
             break;
         case 0:
             GetLogger()->Warn("Couldn't disable VSync: %%", SDL_GetError());
-            m_engine->SetVSync(SDL_GL_GetSwapInterval());
+            m_engine->SetVSync(Gfx::GetSwapInterval());
             break;
         }
     }
@@ -1484,7 +1482,7 @@ void CApplication::Render()
 
     CProfiler::StartPerformanceCounter(PCNT_SWAP_BUFFERS);
     if (m_deviceConfig->doubleBuf)
-        SDL_GL_SwapWindow(m_private->window);
+        Gfx::SwapVideo(m_private->window);
     CProfiler::StopPerformanceCounter(PCNT_SWAP_BUFFERS);
 }
 

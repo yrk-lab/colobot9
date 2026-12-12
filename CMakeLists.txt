@@ -149,7 +149,13 @@ include("${colobot_SOURCE_DIR}/cmake/colobot-lint.cmake")
 # Searching for packages
 ##
 
-find_package(OpenGL 1.4 REQUIRED)
+# gl33: OpenGL 3.3; minigl: draw3d's GL 1.1 subset (MINIGL_DIR = draw3d/minigl)
+set(COLOBOT_GRAPHICS "gl33" CACHE STRING "Graphics back end: gl33 or minigl")
+set(MINIGL_DIR "" CACHE PATH "draw3d's minigl directory, for COLOBOT_GRAPHICS=minigl")
+
+if(COLOBOT_GRAPHICS STREQUAL "gl33")
+    find_package(OpenGL 1.4 REQUIRED)
+endif()
 find_package(SDL2 REQUIRED)
 find_package(SDL2_image REQUIRED)
 find_package(SDL2_ttf REQUIRED)
@@ -172,8 +178,10 @@ if(NOT nlohmann_json_FOUND)
     add_subdirectory(lib/json)
 endif()
 
-set(GLEW_USE_STATIC_LIBS ${GLEW_STATIC})
-find_package(GLEW REQUIRED)
+if(COLOBOT_GRAPHICS STREQUAL "gl33")
+    set(GLEW_USE_STATIC_LIBS ${GLEW_STATIC})
+    find_package(GLEW REQUIRED)
+endif()
 
 if (OPENAL_SOUND)
     find_package(OpenAL REQUIRED)

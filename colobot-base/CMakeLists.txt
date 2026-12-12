@@ -20,15 +20,21 @@ target_link_libraries(Colobot-Base PUBLIC
     SDL2::Core
     SDL2::Image
     SDL2::TTF
-    OpenGL::GL
     PNG::PNG
-    GLEW::GLEW
     glm::glm
     PhysFS::PhysFS
     SndFile::sndfile
     nlohmann_json::nlohmann_json
     Intl::Intl
 )
+
+# Graphics back end
+if(COLOBOT_GRAPHICS STREQUAL "minigl")
+    target_include_directories(Colobot-Base BEFORE PUBLIC ${MINIGL_DIR})
+    target_link_libraries(Colobot-Base PUBLIC ${MINIGL_DIR}/unix/libminigl.a m)
+else()
+    target_link_libraries(Colobot-Base PUBLIC OpenGL::GL GLEW::GLEW)
+endif()
 
 # Optional libraries
 if(OPENAL_SOUND)

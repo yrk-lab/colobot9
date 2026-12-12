@@ -13,4 +13,5 @@ target_sources(Colobot-Base PRIVATE
     type.h
     renderers.h
     vertex.h
+    video.h
 )
