@@ -260,8 +260,9 @@ bool CMGUIRenderer::EndPrimitive()
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     glTexCoordPointer(2, GL_FLOAT, stride, base + offsetof(Vertex2D, uv));
     glDisableClientState(GL_NORMAL_ARRAY);
+    // the vertices' colours only: the GL 3.3 UI shader ignores SetColor too
     glEnableClientState(GL_COLOR_ARRAY);
-    glColorPointer(4, GL_UNSIGNED_BYTE, 4, Modulate(m_colors, m_buffer.data(), total, m_color));
+    glColorPointer(4, GL_UNSIGNED_BYTE, stride, base + offsetof(Vertex2D, color));
 
     int first = 0;
     for (int n : m_counts)
