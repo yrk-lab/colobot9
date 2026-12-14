@@ -1,0 +1,15 @@
+# Where things are on a Linux host, for plan9port's mk: mkfile (and
+# game.mk) include this, or conf/plan9 on Plan 9.  Each can be given
+# on mk's command line too.
+
+# the edg9 checkout
+EDG9=$HOME/edg9
+# EDG's source tree, built with edg9's edg/mkfile, and its cpfe
+EDG=$HOME/edg9-work/edg
+CPFE=$EDG/build/plan9/bin/cpfe
+# a 9front tree, for its headers ($NINE/$objtype/include, $NINE/sys/include)
+NINE=$HOME/edg9-work/9front
+# libc++'s headers as edg9's libcxx/mkfile conf left them
+LIBCXX=$HOME/edg9-work/libcxx17
+# draw3d's minigl
+MINIGL=$HOME/draw3d/minigl

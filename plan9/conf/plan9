@@ -1,0 +1,15 @@
+# Where things are on Plan 9 itself (README.md: Building on Plan 9):
+# mkfile (and game.mk) include this, or conf/unix on a Linux host.
+# Each can be given on mk's command line too.
+
+# the edg9 checkout, as native/mkfile has it
+EDG9=$home/src/edg9
+# EDG's source tree (its include_c++) and a cpfe that runs on Plan 9
+EDG=$home/src/edg
+CPFE=$home/bin/$objtype/cpfe
+# the system's own headers: /$objtype/include and /sys/include
+NINE=
+# libc++'s headers as edg9's libcxx/mkfile conf left them
+LIBCXX=$home/lib/libcxx17
+# draw3d's minigl
+MINIGL=$home/src/draw3d/minigl

@@ -86,7 +86,6 @@ GAME=app/app app/controller app/input app/modman app/pathman \
 # glm, nlohmann/json, SDL2 (with a plain SDL_config.h), AL, png.h,
 # sndfile.h: header directories, searched after Plan 9's
 HOSTINC=
-MINIGL=$HOME/draw3d/minigl
 GAMEFLAGS=\
 	--preinclude include/posix.h\
 	-DTEST_VIRTUAL=\

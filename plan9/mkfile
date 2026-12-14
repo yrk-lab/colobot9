@@ -1,6 +1,7 @@
-# Host side (Linux, plan9port mk): translate Colobot's C++ to C for one
-# Plan 9 architecture with edg9's cpfe (EDG's C-generating front end)
-# and its libc++ 17 headers.
+# Translate Colobot's C++ to C for one Plan 9 architecture with
+# edg9's cpfe (EDG's C-generating front end) and its libc++ 17
+# headers: on a Linux host (plan9port mk) or on Plan 9 itself with a
+# cpfe built there (README.md).
 #	mk			# out/$objtype: CBot and its tests
 #	mk game			# the game (game.mk)
 #	mk objtype=386
@@ -10,13 +11,10 @@
 
 MKSHELL=$PLAN9/bin/rc
 objtype=amd64
-# edg9 checkout; EDG source tree with cpfe built; a 9front tree for
-# its headers; libc++'s headers as edg9's libcxx/mkfile conf left them
-EDG9=$HOME/edg9
-EDG=$HOME/edg9-work/edg
-NINE=$HOME/edg9-work/9front
-LIBCXX=$HOME/edg9-work/libcxx17
-CPFE=$EDG/build/plan9/bin/cpfe
+# where things are (edg9, EDG and cpfe, headers, minigl): conf/unix
+# on a host with plan9port, conf/plan9 on Plan 9 itself
+HOSTOS=`{if(~ $#PLAN9 0) echo plan9; if not echo unix}
+<conf/$HOSTOS
 O=out/$objtype
 
 # COMDAT entities under #pragma dupok (the Plan 9 compilers need
