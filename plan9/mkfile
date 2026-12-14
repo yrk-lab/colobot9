@@ -2,6 +2,7 @@
 # Plan 9 architecture with edg9's cpfe (EDG's C-generating front end)
 # and its libc++ 17 headers.
 #	mk			# out/$objtype: CBot and its tests
+#	mk game			# the game (game.mk)
 #	mk objtype=386
 # The C lands in out/$objtype; native/mkfile compiles it on Plan 9.
 # edg9 must have translated its runtime (mk dupok=1) and libc++'s
@@ -86,6 +87,8 @@ $O/test/%.c:	../test/src/CBot/%.cpp
 $O/test/%.c:	test/%.cpp
 	mkdir -p $O/test
 	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
+
+<game.mk
 
 clean:V:
 	rm -rf out
