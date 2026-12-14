@@ -9,11 +9,12 @@ over devdraw's triangles.
 Host (Linux, plan9port mk), in this directory:
 
 	mk			# CBot and its tests
-	mk game HOSTINC='...'	# the game
+	mk game		# the game
 
 conf/unix says where edg9, EDG and its cpfe, the 9front headers,
-libc++'s headers and minigl are; any of EDG9, EDG, CPFE, NINE, LIBCXX
-and MINIGL can also be given on mk's command line.
+libc++'s headers, minigl, sdl9's SDL2 headers (SDLINC) and a
+directory with glm and nlohmann (THIRD) are; any of them can also be
+given on mk's command line.
 
 The C lands in out/$objtype.  edg9 must have translated its runtime
 (mk dupok=1) and libc++'s sources (cd libcxx; mk dupok=1 src) for the
@@ -22,16 +23,26 @@ same $objtype.
 Plan 9, in native/:
 
 	mk; mk test	# links and runs CBot's tests ($home/src/edg9)
+	mk game		# links the game, 6.colobot
 
 test/ has a small stand-in for googletest, with the parts CBot's
 tests use; include/ has the headers that Plan 9 lacks (libintl.h:
 no translations; getopt.h; posix.h, put in front of every file) and
 the ones CMake would make (common/config.h, common/version.h).
 
-Not done yet: the game's SDL, PNG, sndfile and OpenAL parts and
-common/system on Plan 9.  Until then `mk game` takes the host's
-headers for those through HOSTINC, as a compile check: all 200 files
-translate and compile with 6c.
+The game takes common/system/system_plan9 (saves in
+$home/lib/colobot, opens paths and links with the plumber) and
+common/image_png_sdl (PNG through SDL_image) in place of the Linux
+and libpng versions, and these, built by native/mkfile:
+
+- sdl9 (npe's fork: SDL2, SDL_image with PNG, SDL_ttf over FreeType),
+  installed; FreeType's builds/plan9 tree in /sys/src/freetype.
+- physfs/: the part of PhysicsFS 3 the game uses, over plain
+  directories.
+- sndfile/: libsndfile's reading of WAV and Ogg Vorbis (stb_vorbis).
+- openal/: the part of OpenAL the game uses, mixed in SDL's audio
+  callback (from warzone9, with distance models and pitch).
+- getopt.cpp and posix.cpp: getopt_long_only and putenv("N=v").
 
 ## Building on Plan 9
 
@@ -52,10 +63,10 @@ expects, besides this checkout in $home/src/colobot9:
   and branch ld-subnormal (CBotFileUtils_test has a float below
   FLT_MIN): bound over the system's, or a system kept on the fork's
   branch colobot, which merges both and draw3d's drivers into front.
-- For the game: draw3d's minigl in $home/src/draw3d/minigl, and glm
-  and nlohmann/json (public, git/clone over https with webfs running;
-  git9 has no submodules, so lib/json is cloned into place by hand).
-  The game's SDL, PNG, sndfile and OpenAL parts are not ported yet.
+- For the game: draw3d's minigl in $home/src/draw3d/minigl, sdl9
+  installed, FreeType in /sys/src/freetype, and glm and
+  nlohmann/json in $home/lib/colobot-third (public, git/clone over
+  https with webfs running).
 
 Then:
 

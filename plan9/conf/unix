@@ -13,3 +13,7 @@ NINE=$HOME/edg9-work/9front
 LIBCXX=$HOME/edg9-work/libcxx17
 # draw3d's minigl
 MINIGL=$HOME/draw3d/minigl
+# sdl9's SDL2 headers (installed by its mk install, or its checkout's)
+SDLINC=$HOME/sdl9/include/npe/SDL2
+# glm/ and nlohmann/ (header-only), and nothing else
+THIRD=$HOME/edg9-work/colobot-third

@@ -1,19 +1,21 @@
 # The game: colobot-base/src as the minigl build has it
-# (cmake -DCOLOBOT_GRAPHICS=minigl), and colobot-app's main.
-# common/system/system_linux and the SDL, PNG, sndfile and OpenAL
-# users still need Plan 9 versions; until then HOSTINC gives the
-# translation the host's headers for them (a compile check only).
+# (cmake -DCOLOBOT_GRAPHICS=minigl), and colobot-app's main, with
+# common/system/system_plan9 and common/image_png_sdl for their Linux
+# and libpng versions.  SDL2, SDL_image and SDL_ttf are sdl9's
+# (SDLINC); PhysicsFS, libsndfile and OpenAL are the subsets in
+# physfs/, sndfile/ and openal/ (native/mkfile builds them).
 MKSHELL=$PLAN9/bin/rc
 GAME=app/app app/controller app/input app/modman app/pathman \
 	app/pausemanager common/config_file common/event common/font_loader \
-	common/image common/key common/language common/logger common/profiler \
+	common/image common/image_png_sdl common/key common/language \
+	common/logger common/profiler \
 	common/regex_utils common/resources/inputstream \
 	common/resources/inputstreambuffer common/resources/outputstream \
 	common/resources/outputstreambuffer common/resources/physfs_utils \
 	common/resources/resourcemanager common/resources/sdl_file_wrapper \
 	common/resources/sdl_memory_wrapper common/resources/sndfile_wrapper \
 	common/restext common/settings common/system/system \
-	common/system/system_linux graphics/core/color \
+	common/system/system_plan9 graphics/core/color \
 	graphics/core/framebuffer graphics/core/type graphics/engine/camera \
 	graphics/engine/cloud graphics/engine/engine graphics/engine/lightman \
 	graphics/engine/lightning graphics/engine/oldmodelmanager \
@@ -83,20 +85,27 @@ GAME=app/app app/controller app/input app/modman app/pathman \
 	ui/screen/screen_setup_graphics ui/screen/screen_setup_sound \
 	ui/screen/screen_welcome ui/studio
 
-# glm, nlohmann/json, SDL2 (with a plain SDL_config.h), AL, png.h,
-# sndfile.h: header directories, searched after Plan 9's
-HOSTINC=
+# sdl9's SDL2 headers after Plan 9's, then the glue's, then THIRD:
+# a directory with the header-only glm and nlohmann (json)
 GAMEFLAGS=\
 	--preinclude include/posix.h\
 	-DTEST_VIRTUAL=\
+	-D__plan9__ -D__$objtype'__'\
+	--sys_include $SDLINC\
+	--sys_include physfs\
+	--sys_include sndfile\
+	--sys_include openal/AL\
+	--sys_include $THIRD\
 	-Iinclude\
 	-I$MINIGL\
 	-I../colobot-base/src\
 	-I../lib/localename\
-	`{for(d in $HOSTINC) echo --sys_include $d}\
 
 
-game:V: ${GAME:%=$O/game/%.c} $O/game/main.c
+# Plan 9 versions of POSIX calls the game makes
+GLUE=getopt posix
+
+game:V: ${GAME:%=$O/game/%.c} $O/game/main.c ${GLUE:%=$O/game/plan9/%.c}
 
 $O/game/%.c:	../colobot-base/src/%.cpp
 	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
@@ -104,4 +113,8 @@ $O/game/%.c:	../colobot-base/src/%.cpp
 
 $O/game/main.c:	../colobot-app/src/main.cpp
 	mkdir -p $O/game
+	$CPFE $CPPFLAGS $GAMEFLAGS --gen_c_file_name $target $prereq
+
+$O/game/plan9/%.c:	%.cpp
+	mkdir -p $O/game/plan9
 	$CPFE $CPPFLAGS $GAMEFLAGS --gen_c_file_name $target $prereq

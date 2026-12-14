@@ -13,3 +13,7 @@ NINE=
 LIBCXX=$home/lib/libcxx17
 # draw3d's minigl
 MINIGL=$home/src/draw3d/minigl
+# sdl9's SDL2 headers (installed by its mk install, or its checkout's)
+SDLINC=/sys/include/npe/SDL2
+# glm/ and nlohmann/ (header-only), and nothing else
+THIRD=$home/lib/colobot-third
