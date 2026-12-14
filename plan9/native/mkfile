@@ -1,0 +1,46 @@
+# Plan 9 side: compile the C that ../mkfile translated into
+# ../out/$objtype with the native compiler and link CBot's tests
+# with edg9's runtime and libc++ objects.
+#	mk EDG9=/path/to/edg9; mk test
+# edg9 needs: plan9/librt.a$O and rt.main.$O (cd plan9; mk), and
+# libc++'s sources compiled (cd libcxx/plan9; mk dupok=1 ...).
+
+</$objtype/mkfile
+
+CFLAGS=-FVw
+EDG9=$home/src/edg9
+RT=$EDG9/plan9
+LIBCXX=$EDG9/libcxx/out/$objtype/src
+OUT=../out/$objtype
+CBOT=`{cd $OUT && ls CBot/*.c CBot/*/*.c common/*.c | sed 's/\.c$//'}
+TESTS=CBot_test CBotToken_test CBotFileUtils_test main gtest
+# COMDAT functions under #pragma dupok: objects, not an archive
+LIBO=`{ls $LIBCXX/*.c $LIBCXX/*/*.c | sed 's/\.c$/.'$O'/'}
+OBJ=${CBOT:%=$OUT/%.$O} ${TESTS:%=$OUT/test/%.$O}
+
+all:V: $O.cbottest
+
+$OUT/%.$O: $OUT/%.c
+	$CC $CFLAGS -o $target $prereq
+
+$LIBCXX/%.$O: $LIBCXX/%.c
+	$CC $CFLAGS -o $target $prereq
+
+cbottest.ctors.$O: $OBJ $LIBO
+	rc $RT/munch $prereq >cbottest.ctors.c
+	$CC $CFLAGS cbottest.ctors.c
+
+$RT/librt.a$O $RT/rt.main.$O:
+	cd $RT
+	mk `{basename $target}
+
+$O.cbottest: $RT/rt.main.$O $OBJ cbottest.ctors.$O $LIBO $RT/librt.a$O
+	$LD $LDFLAGS -o $target $prereq
+
+# CBot_test reads no files; CBotFileUtils_test uses a stringstream
+test:V: $O.cbottest
+	./$O.cbottest
+
+clean:V:
+	rm -f *.[$OS] [$OS].* *.ctors.c
+	rm -f $OUT/*/*.[$OS] $OUT/*/*/*.[$OS]

@@ -1,0 +1,91 @@
+# Host side (Linux, plan9port mk): translate Colobot's C++ to C for one
+# Plan 9 architecture with edg9's cpfe (EDG's C-generating front end)
+# and its libc++ 17 headers.
+#	mk			# out/$objtype: CBot and its tests
+#	mk objtype=386
+# The C lands in out/$objtype; native/mkfile compiles it on Plan 9.
+# edg9 must have translated its runtime (mk dupok=1) and libc++'s
+# sources (cd libcxx; mk src dupok=1) for the same $objtype.
+
+MKSHELL=$PLAN9/bin/rc
+objtype=amd64
+# edg9 checkout; EDG source tree with cpfe built; a 9front tree for
+# its headers; libc++'s headers as edg9's libcxx/mkfile conf left them
+EDG9=$HOME/edg9
+EDG=$HOME/edg9-work/edg
+NINE=$HOME/edg9-work/9front
+LIBCXX=$HOME/edg9-work/libcxx17
+CPFE=$EDG/build/plan9/bin/cpfe
+O=out/$objtype
+
+# COMDAT entities under #pragma dupok (the Plan 9 compilers need
+# edg9's patch/*-dupok.diff), as libc++'s sources were translated
+CPPFLAGS=\
+	--edg_base_dir $EDG9/edg/base\
+	--target plan9_$objtype\
+	--c++20\
+	--no_auto_instantiation --kencc_dupok --instantiate used\
+	--clang --clang_version 170000\
+	--preinclude u.h\
+	'-D_Noreturn='\
+	--sys_include $EDG9/libcxx/include\
+	--sys_include $LIBCXX/include\
+	--sys_include $EDG9/include\
+	--sys_include $EDG/include_c++\
+	--sys_include $NINE/$objtype/include\
+	--sys_include $NINE/sys/include\
+	-I../CBot/src\
+	-I../colobot-common/src\
+	-Itest\
+
+# CBot/src/CMakeLists.txt
+CBOT=CBotCStack CBotClass CBotDebug CBotDefParam CBotExternalCall \
+	CBotFileUtils CBotInstr/CBotBlock CBotInstr/CBotBoolExpr \
+	CBotInstr/CBotBreak CBotInstr/CBotCase CBotInstr/CBotCatch \
+	CBotInstr/CBotCondition CBotInstr/CBotDefArray \
+	CBotInstr/CBotDefBoolean CBotInstr/CBotDefClass \
+	CBotInstr/CBotDefFloat CBotInstr/CBotDefInt CBotInstr/CBotDefString \
+	CBotInstr/CBotDo CBotInstr/CBotEmpty CBotInstr/CBotExprLitBool \
+	CBotInstr/CBotExprLitChar CBotInstr/CBotExprLitNan \
+	CBotInstr/CBotExprLitNull CBotInstr/CBotExprLitNum \
+	CBotInstr/CBotExprLitString CBotInstr/CBotExprRetVar \
+	CBotInstr/CBotExprUnaire CBotInstr/CBotExprVar \
+	CBotInstr/CBotExpression CBotInstr/CBotFieldExpr CBotInstr/CBotFor \
+	CBotInstr/CBotFunction CBotInstr/CBotIf CBotInstr/CBotIndexExpr \
+	CBotInstr/CBotInstr CBotInstr/CBotInstrCall \
+	CBotInstr/CBotInstrMethode CBotInstr/CBotInstrUtils \
+	CBotInstr/CBotLeftExpr CBotInstr/CBotLeftExprVar \
+	CBotInstr/CBotListArray CBotInstr/CBotListExpression \
+	CBotInstr/CBotListInstr CBotInstr/CBotLogicExpr CBotInstr/CBotNew \
+	CBotInstr/CBotParExpr CBotInstr/CBotPostIncExpr \
+	CBotInstr/CBotPreIncExpr CBotInstr/CBotRepeat CBotInstr/CBotReturn \
+	CBotInstr/CBotSwitch CBotInstr/CBotThrow CBotInstr/CBotTry \
+	CBotInstr/CBotTwoOpExpr CBotInstr/CBotWhile CBotProgram CBotStack \
+	CBotToken CBotTypResult CBotUtils CBotVar/CBotVar \
+	CBotVar/CBotVarArray CBotVar/CBotVarBoolean CBotVar/CBotVarClass \
+	CBotVar/CBotVarFloat CBotVar/CBotVarInt CBotVar/CBotVarPointer \
+	CBotVar/CBotVarString stdlib/Compilation stdlib/FileFunctions \
+	stdlib/MathFunctions stdlib/StringFunctions
+COMMON=stringutils stringutils_case
+TESTS=CBot_test CBotToken_test CBotFileUtils_test
+
+all:V: ${CBOT:%=$O/CBot/%.c} ${COMMON:%=$O/common/%.c} ${TESTS:%=$O/test/%.c} $O/test/main.c $O/test/gtest.c
+
+$O/CBot/%.c:	../CBot/src/CBot/%.cpp
+	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
+	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
+
+$O/common/%.c:	../colobot-common/src/common/%.cpp
+	mkdir -p $O/common
+	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
+
+$O/test/%.c:	../test/src/CBot/%.cpp
+	mkdir -p $O/test
+	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
+
+$O/test/%.c:	test/%.cpp
+	mkdir -p $O/test
+	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
+
+clean:V:
+	rm -rf out
