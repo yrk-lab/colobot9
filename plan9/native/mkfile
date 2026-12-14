@@ -51,6 +51,46 @@ $O.cbottest: $RT/rt.main.$O $LIBO $OBJ cbottest.ctors.$O $RT/librt.a$O
 test:V: $O.cbottest
 	./$O.cbottest
 
+# The game: ../game.mk's C, the glue in ../physfs, ../sndfile and
+# ../openal, sdl9 (installed: its libraries and SDLINC), minigl and
+# FreeType's libfreetype (builds/plan9).  It is a libthread program,
+# as sdl9 needs: edg9's rt.threadmain and librtthread, not rt.main.
+MINIGL=$home/src/draw3d/minigl
+FREETYPE=/sys/src/freetype
+SDLINC=/sys/include/npe/SDL2
+GAMEC=`{cd $OUT && ls game/*.c game/*/*.c game/*/*/*.c game/*/*/*/*.c >[2]/dev/null | sed 's/\.c$//'}
+GAMEO=${GAMEC:%=$OUT/%.$O}
+# physfs.c and al.c use edg9's C library, as the game does;
+# sndfile.c (stb_vorbis) wants npe's stdint.h and no stdio
+GLUEO=physfs.$O al.$O sndfile.$O
+GAMELIBS=\
+	$MINIGL/libminigl.a$O\
+	/$objtype/lib/libnpe_sdl2_ttf.a\
+	/$objtype/lib/libnpe_sdl2.a\
+	$FREETYPE/libfreetype.a$O\
+
+game:V: $O.colobot
+
+physfs.$O: ../physfs/physfs.c
+	$CC $CFLAGS -p -I$EDG9/include -I../physfs -o $target $prereq
+
+al.$O: ../openal/al.c
+	$CC $CFLAGS -p -I$EDG9/include -I$SDLINC -I../openal -o $target $prereq
+
+sndfile.$O: ../sndfile/sndfile.c
+	$CC $CFLAGS -p -I/sys/include/npe -I../sndfile -D__plan9__ -D__$objtype^__ -o $target $prereq
+
+colobot.ctors.$O: $GAMEO $LIBO
+	rc $RT/munch $prereq >colobot.ctors.c
+	$CC $CFLAGS colobot.ctors.c
+
+$RT/librtthread.a$O $RT/rt.threadmain.$O:
+	cd $RT
+	mk `{basename $target}
+
+$O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $GLUEO colobot.ctors.$O $RT/librtthread.a$O
+	$LD $LDFLAGS -o $target $prereq $GAMELIBS
+
 clean:V:
 	rm -f *.[$OS] [$OS].* *.ctors.c
-	rm -f $OUT/*/*.[$OS] $OUT/*/*/*.[$OS]
+	rm -f $OUT/*/*.[$OS] $OUT/*/*/*.[$OS] $OUT/*/*/*/*.[$OS] $OUT/*/*/*/*/*.[$OS]

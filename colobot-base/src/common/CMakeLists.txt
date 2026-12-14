@@ -9,6 +9,8 @@ target_sources(Colobot-Base PRIVATE
     global.h
     image.cpp
     image.h
+    image_png.cpp
+    image_png.h
     ioutils.h
     key.cpp
     key.h
