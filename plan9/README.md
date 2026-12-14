@@ -41,11 +41,10 @@ and native/ builds as above.  Not yet tried end to end.  What it
 expects, besides this checkout in $home/src/colobot9:
 
 - edg9 in $home/src/edg9, set up as its README's "Building on
-  Plan 9" says: a cpfe in $home/bin/$objtype/cpfe (copied from
-  elsewhere on a small machine: building one takes about 3 GB, more
-  than a 9front laptop with 2 GB has; such a laptop runs one copied
-  from a 9front VM, built from edg9 804d916, which gives the host's
-  C for all of CBot), EDG's tree in $home/src/edg,
+  Plan 9" says: a cpfe in $home/bin/$objtype/cpfe (built there, which
+  fits in 2 GB without swap, or copied: a 9front laptop with 2 GB
+  runs one copied from a 9front VM, built from edg9 804d916, which
+  gives the host's C for all of CBot), EDG's tree in $home/src/edg,
   libc++'s patched headers in $home/lib/libcxx17, and its runtime and
   libc++'s sources translated (mk dupok=1; cd libcxx; mk dupok=1 src).
 - The compilers, loader and ar of branch dupok of the 9front fork,
