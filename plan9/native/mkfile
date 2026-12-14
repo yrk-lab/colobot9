@@ -19,6 +19,8 @@ OUT=../out/$objtype
 CBOT=`{cd $OUT && ls CBot/*.c CBot/*/*.c common/*.c | sed 's/\.c$//'}
 TESTS=CBot_test CBotToken_test CBotFileUtils_test main gtest
 # COMDAT functions under #pragma dupok: objects, not an archive
+# (edg9's libcxx.a$O works too with an ar that knows DUPOK: branch
+# dupok of the 9front and plan9f forks, edg9 doc/system.md)
 LIBO=`{ls $LIBCXX/*.c $LIBCXX/*/*.c | sed 's/\.c$/.'$O'/'}
 OBJ=${CBOT:%=$OUT/%.$O} ${TESTS:%=$OUT/test/%.$O}
 
