@@ -4,6 +4,10 @@
 #	mk EDG9=/path/to/edg9; mk test
 # edg9 needs: plan9/librt.a$O and rt.main.$O (cd plan9; mk), and
 # libc++'s sources compiled (cd libcxx/plan9; mk dupok=1 ...).
+# CBot's stringstreams and the tests' cout also need libc++'s ios,
+# ios.instantiations, locale and iostream translated into that
+# directory, with std::__throw_bad_alloc and nl_langinfo, which
+# edg9's runtime does not give yet.
 
 </$objtype/mkfile
 
@@ -34,7 +38,11 @@ $RT/librt.a$O $RT/rt.main.$O:
 	cd $RT
 	mk `{basename $target}
 
-$O.cbottest: $RT/rt.main.$O $OBJ cbottest.ctors.$O $LIBO $RT/librt.a$O
+# libc++'s objects first: the loader takes a dupok definition after a
+# plain one, not a plain one after a dupok one, and functional.cpp
+# defines bad_function_call's destructors that <functional> also has
+# inline
+$O.cbottest: $RT/rt.main.$O $LIBO $OBJ cbottest.ctors.$O $RT/librt.a$O
 	$LD $LDFLAGS -o $target $prereq
 
 # CBot_test reads no files; CBotFileUtils_test uses a stringstream
