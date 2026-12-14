@@ -55,6 +55,7 @@ void CInputStreamBuffer::close()
 {
     if (is_open())
         PHYSFS_close(m_file);
+    m_file = nullptr;    // the destructor closes again
 }
 
 

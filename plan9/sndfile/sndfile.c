@@ -8,7 +8,13 @@
 #include <string.h>
 #include "sndfile.h"
 
-void *alloca(unsigned long);
+/* stb_vorbis names alloca where it has no arena; it always has ours */
+static void*
+alloca(unsigned long)
+{
+	abort();
+	return NULL;
+}
 
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API

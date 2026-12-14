@@ -1,0 +1,17 @@
+diff --git a/glm/detail/setup.hpp b/glm/detail/setup.hpp
+index 315eb34..06030ee 100644
+--- a/glm/detail/setup.hpp
++++ b/glm/detail/setup.hpp
+@@ -889,7 +889,11 @@ namespace detail
+ ///////////////////////////////////////////////////////////////////////////////////
+ // Configure the use of anonymous structure as implementation detail
+ 
+-#if ((GLM_CONFIG_SIMD == GLM_ENABLE) || (GLM_CONFIG_SWIZZLE == GLM_SWIZZLE_OPERATOR) || (GLM_CONFIG_ALIGNED_GENTYPES == GLM_ENABLE))
++// Plan 9 (Colobot through EDG): 6c rounds every struct and union to 8
++// bytes on amd64, so a union per component would make a vec4 of 32
++// bytes and a mat4 that is not 16 floats in a row; one union of
++// structs keeps vec4 and mat4 as they are elsewhere
++#if ((GLM_CONFIG_SIMD == GLM_ENABLE) || (GLM_CONFIG_SWIZZLE == GLM_SWIZZLE_OPERATOR) || (GLM_CONFIG_ALIGNED_GENTYPES == GLM_ENABLE)) || defined(__plan9__)
+ #	define GLM_CONFIG_ANONYMOUS_STRUCT GLM_ENABLE
+ #else
+ #	define GLM_CONFIG_ANONYMOUS_STRUCT GLM_DISABLE

@@ -540,18 +540,47 @@ PHYSFS_stat(const char *p, PHYSFS_Stat *s)
 	return 1;
 }
 
+/*
+ * the open files: PhysicsFS refuses to close a handle it has not
+ * open, and the game closes some twice (CInputStreamBuffer's close,
+ * then its destructor's)
+ */
+typedef struct Open Open;
+struct Open
+{
+	PHYSFS_File	f;
+	Open	*next;
+};
+static Open	*opens;
+
 static PHYSFS_File *
 wrap(FILE *fp)
 {
-	PHYSFS_File *f;
+	Open *o;
 
 	if(fp == NULL){
 		lasterr = PHYSFS_ERR_IO;
 		return NULL;
 	}
-	f = malloc(sizeof *f);
-	f->opaque = fp;
-	return f;
+	o = malloc(sizeof *o);
+	o->f.opaque = fp;
+	o->next = opens;
+	opens = o;
+	return &o->f;
+}
+
+/* take f from the open files: 0 if it was not one */
+static int
+unwrap(PHYSFS_File *f)
+{
+	Open **l;
+
+	for(l = &opens; *l != NULL; l = &(*l)->next)
+		if(&(*l)->f == f){
+			*l = (*l)->next;
+			return 1;
+		}
+	return 0;
 }
 
 static PHYSFS_File *
@@ -606,11 +635,18 @@ PHYSFS_openRead(const char *p)
 int
 PHYSFS_close(PHYSFS_File *f)
 {
-	if(fclose(f->opaque) != 0){
+	int r;
+
+	if(!unwrap(f)){
+		lasterr = PHYSFS_ERR_INVALID_ARGUMENT;
+		return 0;
+	}
+	r = fclose(f->opaque);
+	free(f);	/* f is its Open's first member */
+	if(r != 0){
 		lasterr = PHYSFS_ERR_IO;
 		return 0;
 	}
-	free(f);
 	return 1;
 }
 

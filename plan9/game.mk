@@ -86,7 +86,8 @@ GAME=app/app app/controller app/input app/modman app/pathman \
 	ui/screen/screen_welcome ui/studio
 
 # sdl9's SDL2 headers after Plan 9's, then the glue's, then THIRD:
-# a directory with the header-only glm and nlohmann (json)
+# a directory with the header-only glm, patched by glm.diff, and
+# nlohmann (json)
 GAMEFLAGS=\
 	--preinclude include/posix.h\
 	-DTEST_VIRTUAL=\

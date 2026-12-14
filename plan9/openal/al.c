@@ -7,6 +7,7 @@
 #include <u.h>	/* edg9's C headers build on it */
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include <math.h>
 #include <SDL.h>
 #include "AL/al.h"
@@ -68,6 +69,63 @@ static ALenum err;
 static ALCdevice device;
 static ALCcontext context;
 static int mix[2*Frames];
+
+static Buf *getbuf(ALuint);
+static int tracing;
+
+/* with $altrace: every 50 callbacks, the sources playing and the peak */
+static void
+calls(int n)
+{
+	static int ncall;
+	int i, peak, np;
+
+	peak = 0;
+	for (i = 0; i < 2*n; i++)
+	{
+		if (mix[i] > peak) peak = mix[i];
+		if (-mix[i] > peak) peak = -mix[i];
+	}
+	np = 0;
+	for (i = 0; i < nsrcs; i++)
+	{
+		if (srcs[i].used && srcs[i].state == AL_PLAYING) np++;
+	}
+	if (++ncall % 50 == 0 || peak > 32767)
+	{
+		fprintf(stderr, "al: callback %d: %d frames, %d playing, peak %d\n", ncall, n, np, peak);
+	}
+}
+
+/* $altrace=n: the first n sources played, to stderr */
+static void
+trace(ALuint id, Src *s)
+{
+	static int left = -1;
+	char *e;
+	Buf *b;
+
+	if (left < 0)
+	{
+		e = getenv("altrace");
+		left = e != NULL ? atoi(e) : 0;
+		tracing = left > 0;
+	}
+	if (left <= 0)
+	{
+		return;
+	}
+	left--;
+	b = s->nq > 0 ? getbuf(s->q[0]) : NULL;
+	fprintf(stderr, "al: play %u gain %g pitch %g ref %g max %g roll %g rel %d loop %d pos %g %g %g nq %d",
+		id, s->gain, s->pitch, s->refdist, s->maxdist, s->rolloff, s->relative, s->looping,
+		s->pos[0], s->pos[1], s->pos[2], s->nq);
+	if (b != NULL)
+	{
+		fprintf(stderr, " buf %d frames %d chan %d Hz step %u", b->nframe, b->nchan, b->freq, b->step);
+	}
+	fprintf(stderr, " listener gain %g pos %g %g %g\n", lgain, lpos[0], lpos[1], lpos[2]);
+}
 
 static void
 seterr(ALenum e)
@@ -234,6 +292,10 @@ callback(void *u, Uint8 *out, int len)
 		{
 			v = mix[i];
 			o[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+		}
+		if (tracing)
+		{
+			calls(n);
 		}
 		o += 2*n;
 		len -= 4*n;
@@ -670,6 +732,7 @@ alSourcePlay(ALuint id)
 		s->at = 0;
 	}
 	s->state = AL_PLAYING;
+	trace(id, s);
 	SDL_UnlockAudio();
 }
 

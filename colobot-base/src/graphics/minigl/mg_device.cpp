@@ -82,25 +82,8 @@ std::unique_ptr<CDevice> CreateDevice(const DeviceConfig &config, const std::str
     return nullptr;
 }
 
-// The default framebuffer, the only one: minigl has no offscreen targets yet
-
-CDefaultFramebuffer::CDefaultFramebuffer(const FramebufferParams &params)
-    : m_width(params.width), m_height(params.height), m_depth(params.depth)
-{
-}
-
-bool CDefaultFramebuffer::Create() { return true; }
-void CDefaultFramebuffer::Destroy() {}
-bool CDefaultFramebuffer::IsDefault() { return true; }
-int CDefaultFramebuffer::GetWidth() { return m_width; }
-int CDefaultFramebuffer::GetHeight() { return m_height; }
-int CDefaultFramebuffer::GetDepth() { return m_depth; }
-int CDefaultFramebuffer::GetSamples() { return 1; }
-int CDefaultFramebuffer::GetColorTexture() { return 0; }
-int CDefaultFramebuffer::GetDepthTexture() { return 0; }
-void CDefaultFramebuffer::Bind() {}
-void CDefaultFramebuffer::Unbind() {}
-void CDefaultFramebuffer::CopyToScreen(int, int, int, int, int, int, int, int) {}
+// The default framebuffer, the only one (minigl has no offscreen
+// targets yet), is graphics/core/framebuffer.cpp's CDefaultFramebuffer
 
 class CMGFrameBufferPixels : public CFrameBufferPixels
 {

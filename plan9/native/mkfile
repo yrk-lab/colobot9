@@ -80,7 +80,10 @@ al.$O: ../openal/al.c
 sndfile.$O: ../sndfile/sndfile.c
 	$CC $CFLAGS -p -I/sys/include/npe -I../sndfile -D__plan9__ -D__$objtype^__ -o $target $prereq
 
-colobot.ctors.$O: $GAMEO $LIBO
+# the game runs CBot, and common/stringutils is CBot's
+CBOTO=${CBOT:%=$OUT/%.$O}
+
+colobot.ctors.$O: $GAMEO $CBOTO $LIBO
 	rc $RT/munch $prereq >colobot.ctors.c
 	$CC $CFLAGS colobot.ctors.c
 
@@ -88,7 +91,7 @@ $RT/librtthread.a$O $RT/rt.threadmain.$O:
 	cd $RT
 	mk `{basename $target}
 
-$O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $GLUEO colobot.ctors.$O $RT/librtthread.a$O
+$O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $CBOTO $GLUEO colobot.ctors.$O $RT/librtthread.a$O
 	$LD $LDFLAGS -o $target $prereq $GAMELIBS
 
 clean:V:
