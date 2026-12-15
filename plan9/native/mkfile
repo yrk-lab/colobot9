@@ -94,15 +94,18 @@ $RT/librtthread.a$O $RT/rt.threadmain.$O:
 $O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $CBOTO $GLUEO colobot.ctors.$O $RT/librtthread.a$O
 	$LD $LDFLAGS -o $target $prereq $GAMELIBS
 
-# mk install: the game in $BIN, ../colobot.rc (it opens a window of
-# its own) in $home/bin/rc as colobot, and the data, ../../data (the
+# mk install: the game in $BIN, by default the user's home, or where
+# BIN says (mk 'BIN=/'$objtype/bin/games install); ../colobot.rc (it
+# opens a window of its own, and runs the game from $BIN) in
+# $home/bin/rc as colobot, and the data, ../../data (the
 # colobot-data submodule), in $home/lib/colobot/data
 BIN=$home/bin/$objtype
 DATA=../../data
 install:V: $O.colobot
 	mkdir -p $BIN $home/bin/rc $home/lib/colobot
 	cp $O.colobot $BIN/colobot
-	cp ../colobot.rc $home/bin/rc/colobot
+	if(~ $BIN $home/bin/$objtype) cp ../colobot.rc $home/bin/rc/colobot
+	if not sed 's,^bin=.*,bin='$BIN'/colobot,' ../colobot.rc >$home/bin/rc/colobot
 	chmod +x $home/bin/rc/colobot
 	rc ../datainst.rc $DATA $home/lib/colobot/data
 

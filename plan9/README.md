@@ -123,3 +123,7 @@ colobot-data's CMake install does without translations and music
 $home/bin/rc/colobot.  That runs the game in a new window of the rio
 (or riva) it is started in, 640x480 unless -resolution says
 otherwise; saved games and settings go to $home/lib/colobot.
+BIN puts the game elsewhere, the wrapper and the data staying in the
+home:
+
+	mk 'MINIGL=...' 'FREETYPE=...' 'BIN=/'$objtype/bin/games install
