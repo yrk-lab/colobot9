@@ -96,9 +96,9 @@ $O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $CBOTO $GLUEO colobot.ctors.$O $RT
 
 # mk install: the game in $BIN, by default the user's home, or where
 # BIN says (mk 'BIN=/'$objtype/bin/games install); ../colobot.rc (it
-# opens a window of its own, and runs the game from $BIN) in
-# $home/bin/rc as colobot, and the data, ../../data (the
-# colobot-data submodule), in $home/lib/colobot/data
+# runs the game from $BIN in the window it is started in) in
+# $home/bin/rc as colobot, the data, ../../data (the colobot-data
+# submodule), in $home/lib/colobot/data, and the music (mk music)
 BIN=$home/bin/$objtype
 DATA=../../data
 install:V: $O.colobot
@@ -108,6 +108,16 @@ install:V: $O.colobot
 	if not sed 's,^bin=.*,bin='$BIN'/colobot,' ../colobot.rc >$home/bin/rc/colobot
 	chmod +x $home/bin/rc/colobot
 	rc ../datainst.rc $DATA $home/lib/colobot/data
+	if(! ~ $MUSIC no) rc ../music.rc $DATA/music $home/lib/colobot/data/music
+
+# mk music: the music (not in colobot-data's repository) in
+# $home/lib/colobot/data/music, copied from $DATA/music if a CMake
+# build downloaded it there, else downloaded from colobot.info with
+# hget; files already there are kept.  mk install runs it too, unless
+# MUSIC=no.
+MUSIC=yes
+music:V:
+	rc ../music.rc $DATA/music $home/lib/colobot/data/music
 
 clean:V:
 	rm -f *.[$OS] [$OS].* *.ctors.c

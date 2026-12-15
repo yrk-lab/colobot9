@@ -1,0 +1,64 @@
+#!/bin/rc
+# music.rc src dst: Colobot's music, which is not in colobot-data's
+# repository, in dst as its CMake install puts it (data/music): each
+# file copied from src (colobot-data's music directory) if a CMake
+# build downloaded it there, else downloaded from colobot.info, where
+# that build gets it.  A file already in dst is kept.
+rfork e
+if(! ~ $#* 2){
+	echo usage: music.rc src dst >[1=2]
+	exit usage
+}
+s=$1
+d=$2
+if(~ $#musicwait 0)
+	musicwait=600	# seconds a download may take
+url=https://colobot.info/files/music
+# data/music/CMakeLists.txt's MUSIC_FILES
+files=(Intro1 Intro2 music002 music003 music004 music005 music006 \
+	music007 music008 music009 music010 music011 music012 music013 \
+	Constructive Humanitarian Hv2 Quite Infinite Proton Prototype)
+mkdir -p $d
+fail=()
+for(f in $files){
+	o=$d/$f.ogg
+	if(test -s $o)
+		status=''
+	if not if(test -s $s/$f.ogg)
+		cp $s/$f.ogg $o
+	if not{
+		# webfs stays: not on this script's output, which a
+		# pipe or mk may wait on
+		if(! test -e /mnt/web/clone)
+			webfs </dev/null >/dev/null >[2=1]
+		echo music.rc: $f.ogg
+		# into a temporary file first: no half file is kept.  A
+		# download that has not ended after $musicwait seconds is
+		# killed and not waited for (a TLS connection that failed
+		# can hang in its close).
+		rm -f $o.part $o.ok
+		@{ rfork s; hget $url/$f.ogg >$o.part && echo >$o.ok } &
+		p=$apid
+		n=0
+		while(! test -e $o.ok && test -e /proc/$p && test $n -lt $musicwait){
+			sleep 1
+			n=`{echo $n + 1 | hoc}
+		}
+		if(test -e /proc/$p)
+			echo kill >/proc/$p/notepg >[2]/dev/null
+		if(test -e $o.ok && test -s $o.part)
+			mv $o.part $o
+		if not{
+			rm -f $o.part
+			fail=($fail $f)
+		}
+		rm -f $o.ok
+	}
+}
+if(! ~ $#fail 0){
+	echo music.rc: not downloaded: $fail >[1=2]
+	echo music.rc: colobot.info takes only TLS 1.3, not in '9front''s' TLS: >[1=2]
+	echo music.rc: get $url/NAME.ogg elsewhere into $s and run again >[1=2]
+	exit download
+}
+echo music in $d: `{ls $d | wc -l} files, `{du -s $d | awk '{print $1}'} KB

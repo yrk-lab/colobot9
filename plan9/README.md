@@ -2,11 +2,47 @@
 
 Colobot is C++, and the Plan 9 compilers are C compilers, so the C++
 goes through EDG's C-generating front end (cpfe, built and patched by
-the edg9 repository) on a Linux host and the C it puts out is compiled
-by 6c on Plan 9.  Graphics go through minigl (draw3d), a GL 1.1 subset
-over devdraw's triangles.
+the edg9 repository) and the C it puts out is compiled by 6c on Plan
+9.  The translation runs on a Linux host or on 9front itself.
+Graphics go through minigl (draw3d), a GL 1.1 subset over devdraw's
+triangles, which a GPU driver of draw3d's can draw.
 
-Host (Linux, plan9port mk), in this directory:
+## What runs
+
+On 9front (amd64), in a rio or riva window:
+
+- The menus, missions, exercises and free game; CBot programs are
+  compiled and run (CBot's 175 tests pass).
+- Saved games, player profiles and settings, in $home/lib/colobot.
+- Sound effects, and music once it is installed (mk music, below).
+- The game is drawn at its window's size and lays itself out again
+  when the window is resized; it quits when the window is deleted.
+- colobot, the rc script mk install puts in $home/bin/rc, runs the
+  game in the window it is started in, at that window's size; the
+  game's log goes to $home/lib/colobot/log.
+- With $mgstats=n, minigl prints every n frames the frame time, the
+  triangles and devdraw's 'T' calls per frame; with $mgops set too,
+  the calls and vertices of each draw op.
+
+It has been played on an Intel 945GM (GMA 950) laptop with draw3d's
+driver, and run in QEMU on memdraw and on virtio-gpu.
+
+## Known gaps
+
+- The minimap's green view cone needs a multiply draw op that devdraw
+  does not have; it is not drawn.
+- Terrain shadow maps are off, and there is no anti-aliasing.
+- Only the C locale: the game is in English, with no translations.
+- mk music cannot download the music on 9front (TLS 1.3, see Music).
+- std::exception_ptr is always empty (edg9's runtime).
+- On memdraw, the first frame after a resize takes a few seconds in a
+  mission.
+- 6c pads every struct and union to 8 bytes on amd64, and the
+  translated C keeps that layout; glm needs glm.diff for it (below).
+
+## Building on Linux
+
+With plan9port's mk, in this directory:
 
 	mk			# CBot and its tests
 	mk game		# the game
@@ -18,12 +54,12 @@ given on mk's command line.
 
 The C lands in out/$objtype.  edg9 must have translated its runtime
 (mk dupok=1) and libc++'s sources (cd libcxx; mk dupok=1 src) for the
-same $objtype.
-
-Plan 9, in native/:
+same $objtype.  Then on Plan 9, with this tree there, in native/:
 
 	mk; mk test	# links and runs CBot's tests ($home/src/edg9)
 	mk game		# links the game, 6.colobot
+
+and install as below.
 
 test/ has a small stand-in for googletest, with the parts CBot's
 tests use; include/ has the headers that Plan 9 lacks (libintl.h:
@@ -35,8 +71,8 @@ $home/lib/colobot, opens paths and links with the plumber) and
 common/image_png_sdl (PNG through SDL_image) in place of the Linux
 and libpng versions, and these, built by native/mkfile:
 
-- sdl9 (npe's fork: SDL2, SDL_image with PNG, SDL_ttf over FreeType),
-  installed; FreeType's builds/plan9 tree in /sys/src/freetype.
+- sdl9 (npe's fork: SDL2, SDL_image with PNG, SDL_ttf over
+  FreeType), installed.
 - physfs/: the part of PhysicsFS 3 the game uses, over plain
   directories.
 - sndfile/: libsndfile's reading of WAV and Ogg Vorbis (stb_vorbis).
@@ -49,9 +85,9 @@ and libpng versions, and these, built by native/mkfile:
 Everything, the translation included, runs on 9front itself with a
 cpfe built for Plan 9: mk in this directory takes its paths from
 conf/plan9 there, and native/ builds as above.  It was done this way
-on a 9front laptop (amd64, 2 cores, one mk job at a time) with the
-cpfe that edg9 had built of itself there (edg9's doc/native.md).
-The commands are rc; mk's arguments with an = in them are quoted.
+on a 9front laptop (amd64, 2 cores, one or two mk jobs) with the cpfe
+that edg9 had built of itself there (edg9's doc/native.md).  The
+commands are rc; mk's arguments with an = in them are quoted.
 
 ### What it needs
 
@@ -63,7 +99,7 @@ The commands are rc; mk's arguments with an = in them are quoted.
   in $home/bin/$objtype/cpfe, EDG's sources in $home/src/edg,
   libc++'s patched headers in $home/lib/libcxx17, and its runtime
   and libc++'s sources translated (mk 'dupok=1'; cd libcxx;
-  mk 'dupok=1' src).
+  mk 'dupok=1' src).  2 GB without swap is enough.
 - This checkout in $home/src/colobot9, and for the game its data
   submodule in data/ (colobot-data; a tarball from GitHub unpacked
   there will do).
@@ -83,9 +119,8 @@ The commands are rc; mk's arguments with an = in them are quoted.
 	cd $home/lib/colobot-third
 	patch -p1 $home/src/colobot9/plan9/glm.diff
 
-    glm needs it: 6c pads every struct and union to 8 bytes on
-    amd64, which glm's union per component would turn into a vec4
-    of 32 bytes.  nlohmann/json is the json submodule's
+    glm needs it: glm's union per component would make a vec4 of 32
+    bytes (see Known gaps).  nlohmann/json is the json submodule's
     include/nlohmann.
 
 ### Steps
@@ -113,17 +148,57 @@ The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
-### Installing
+## Installing
+
+In native/, after mk game:
 
 	mk 'MINIGL=...' 'FREETYPE=...' install
 
-puts 6.colobot in $home/bin/$objtype/colobot, the data, laid out as
-colobot-data's CMake install does without translations and music
-(../datainst.rc), in $home/lib/colobot/data, and ../colobot.rc in
-$home/bin/rc/colobot.  That runs the game in a new window of the rio
-(or riva) it is started in, 640x480 unless -resolution says
-otherwise; saved games and settings go to $home/lib/colobot.
-BIN puts the game elsewhere, the wrapper and the data staying in the
-home:
+puts, for the user who runs it:
+
+- 6.colobot in $home/bin/$objtype/colobot;
+- ../colobot.rc in $home/bin/rc/colobot;
+- the data in $home/lib/colobot/data: colobot-data (DATA, default
+  ../../data) laid out by ../datainst.rc as its CMake install does
+  without translations and music;
+- the music in $home/lib/colobot/data/music, by mk music (below);
+  MUSIC=no leaves it out.
+
+BIN puts the game elsewhere, the script and the data staying in the
+home; the script then runs the game from there:
 
 	mk 'MINIGL=...' 'FREETYPE=...' 'BIN=/'$objtype/bin/games install
+
+### Music
+
+The music is not in colobot-data's repository; its CMake build
+downloads it.  mk music puts the 21 Ogg files (54 MB) in
+$home/lib/colobot/data/music: each is copied from $DATA/music if a
+CMake build downloaded it there, else downloaded from colobot.info
+with hget (webfs is started if it is not running).  Files already
+there are kept, so it can be run again after a download that failed.
+It is ../music.rc, which takes the two directories as arguments.
+
+colobot.info takes only TLS 1.3, which 9front's TLS does not have
+yet, so on 9front the download fails and says so.  Until then, fetch
+the files on another system into $DATA/music (a CMake build of the
+data with MUSIC=ON does it, or, for each NAME music.rc lists,
+https://colobot.info/files/music/NAME.ogg) and run mk music again.
+On Linux the downloads can go straight into data/music:
+
+	cd data/music
+	for f in Intro1 Intro2 music0{02..13} Constructive \
+		Humanitarian Hv2 Quite Infinite Proton Prototype; do
+		curl -fLO https://colobot.info/files/music/$f.ogg
+	done
+
+### Running
+
+In a rio or riva window:
+
+	colobot
+
+runs the game in that window, at its size less rio's border, unless
+-resolution is given; the game's other options are passed on (for
+example -runscene missions101).  Saved games and settings go to
+$home/lib/colobot, and the game's log to $home/lib/colobot/log.
