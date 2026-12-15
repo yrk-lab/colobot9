@@ -48,12 +48,24 @@ void SetVideoAttribute(int attribute, int value)
 {
 }
 
+#ifdef __plan9__
+// sdl9: the pointer in a frame of this size, shown scaled into the window
+extern "C" void npe_sdl_setframe(int w, int h);
+#endif
+
 bool CreateVideoContext(SDL_Window* window)
 {
     int w, h;
 
     SDL_GetWindowSize(window, &w, &h);
-    return mginit(w, h) >= 0;
+    if (mginit(w, h) < 0)
+        return false;
+#ifdef __plan9__
+    // minigl's frame keeps this size when the window is resized: it is
+    // drawn scaled to fit, and the pointer must be mapped the same way
+    npe_sdl_setframe(w, h);
+#endif
+    return true;
 }
 
 void DestroyVideoContext()
