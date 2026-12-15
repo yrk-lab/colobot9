@@ -177,6 +177,11 @@ void CMGDevice::ConfigChanged(const DeviceConfig& newConfig)
 {
     m_config = newConfig;
     mgresize(m_config.size.x, m_config.size.y);
+#ifdef __plan9__
+    // the window was resized (SDL_WINDOWEVENT_SIZE_CHANGED): the frame
+    // is its size again, and the pointer maps 1:1
+    npe_sdl_setframe(m_config.size.x, m_config.size.y);
+#endif
     glViewport(0, 0, m_config.size.x, m_config.size.y);
 
     FramebufferParams params;
