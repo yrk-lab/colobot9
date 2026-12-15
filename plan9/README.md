@@ -46,27 +46,80 @@ and libpng versions, and these, built by native/mkfile:
 
 ## Building on Plan 9
 
-The translation can run on Plan 9 itself too, with a cpfe built for
-Plan 9: mk in this directory then takes its paths from conf/plan9,
-and native/ builds as above.  Not yet tried end to end.  What it
-expects, besides this checkout in $home/src/colobot9:
+Everything, the translation included, runs on 9front itself with a
+cpfe built for Plan 9: mk in this directory takes its paths from
+conf/plan9 there, and native/ builds as above.  It was done this way
+on a 9front laptop (amd64, 2 cores, one mk job at a time) with the
+cpfe that edg9 had built of itself there (edg9's doc/native.md).
+The commands are rc; mk's arguments with an = in them are quoted.
 
-- edg9 in $home/src/edg9, set up as its README's "Building on
-  Plan 9" says: a cpfe in $home/bin/$objtype/cpfe (built there, which
-  fits in 2 GB without swap, or copied: a 9front laptop with 2 GB
-  runs one copied from a 9front VM, built from edg9 804d916, which
-  gives the host's C for all of CBot), EDG's tree in $home/src/edg,
-  libc++'s patched headers in $home/lib/libcxx17, and its runtime and
-  libc++'s sources translated (mk dupok=1; cd libcxx; mk dupok=1 src).
+### What it needs
+
 - The compilers, loader and ar of branch dupok of the 9front fork,
   and branch ld-subnormal (CBotFileUtils_test has a float below
-  FLT_MIN): bound over the system's, or a system kept on the fork's
-  branch colobot, which merges both and draw3d's drivers into front.
-- For the game: draw3d's minigl in $home/src/draw3d/minigl, sdl9
-  installed, FreeType in /sys/src/freetype, and glm and
-  nlohmann/json in $home/lib/colobot-third (public, git/clone over
-  https with webfs running).
+  FLT_MIN): bound over the system's, or a system on a branch of the
+  fork that merges both (colobot, riva-colobot).
+- edg9 in $home/src/edg9, set up as its doc/native.md says: a cpfe
+  in $home/bin/$objtype/cpfe, EDG's sources in $home/src/edg,
+  libc++'s patched headers in $home/lib/libcxx17, and its runtime
+  and libc++'s sources translated (mk 'dupok=1'; cd libcxx;
+  mk 'dupok=1' src).
+- This checkout in $home/src/colobot9, and for the game its data
+  submodule in data/ (colobot-data; a tarball from GitHub unpacked
+  there will do).
+- For the game:
+  - FreeType 2.15 or later, which has a Plan 9 mkfile: unpack it
+    anywhere and run mk there; give its directory as FREETYPE
+    (default /sys/src/freetype).
+  - sdl9 (npe's fork, with SDL2, SDL_image and SDL_ttf): mk install
+    in its checkout, then in libnpe_sdl2_ttf mk 'FREETYPE=...'
+    install.  This puts the headers in /sys/include/npe and the
+    libraries in /$objtype/lib.
+  - draw3d's minigl: mk in its minigl directory; give the directory
+    as MINIGL (default $home/src/draw3d/minigl).
+  - glm and nlohmann/json headers in $home/lib/colobot-third (glm/
+    and nlohmann/ side by side), with glm.diff applied to glm:
 
-Then:
+	cd $home/lib/colobot-third
+	patch -p1 $home/src/colobot9/plan9/glm.diff
 
-	mk; cd native; mk; mk test
+    glm needs it: 6c pads every struct and union to 8 bytes on
+    amd64, which glm's union per component would turn into a vec4
+    of 32 bytes.  nlohmann/json is the json submodule's
+    include/nlohmann.
+
+### Steps
+
+edg9's runtime for the game, a libthread program:
+
+	cd $home/src/edg9/plan9
+	mk librt.a6 rt.main.6 librtthread.a6 rt.threadmain.6
+
+CBot and its tests:
+
+	cd $home/src/colobot9/plan9
+	mk			# CBot's C, about 7 minutes
+	cd native
+	mk; mk test		# 175 tests, 0 failed
+
+The game:
+
+	cd ..
+	mk 'MINIGL=...' game		# the game's C, 203 units
+	cd native
+	mk 'MINIGL=...' 'FREETYPE=...' game	# 6.colobot
+
+The game's C took about 28 minutes (a quarter of it with one mk job,
+the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
+compiling and linking it one more.
+
+### Installing
+
+	mk 'MINIGL=...' 'FREETYPE=...' install
+
+puts 6.colobot in $home/bin/$objtype/colobot, the data, laid out as
+colobot-data's CMake install does without translations and music
+(../datainst.rc), in $home/lib/colobot/data, and ../colobot.rc in
+$home/bin/rc/colobot.  That runs the game in a new window of the rio
+(or riva) it is started in, 640x480 unless -resolution says
+otherwise; saved games and settings go to $home/lib/colobot.
