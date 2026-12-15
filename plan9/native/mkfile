@@ -94,6 +94,15 @@ $RT/librtthread.a$O $RT/rt.threadmain.$O:
 $O.colobot: $RT/rt.threadmain.$O $LIBO $GAMEO $CBOTO $GLUEO colobot.ctors.$O $RT/librtthread.a$O
 	$LD $LDFLAGS -o $target $prereq $GAMELIBS
 
+# for the user who runs it: the game and its rc script in $home/bin,
+# which runs it in the window it is started in.  The data goes to
+# $home/lib/colobot/data (cmake install of ../../data).
+install:V: $O.colobot
+	mkdir -p $home/bin/$objtype $home/bin/rc $home/lib/colobot
+	cp $O.colobot $home/bin/$objtype/colobot
+	cp ../colobot.rc $home/bin/rc/colobot
+	chmod +x $home/bin/rc/colobot
+
 clean:V:
 	rm -f *.[$OS] [$OS].* *.ctors.c
 	rm -f $OUT/*/*.[$OS] $OUT/*/*/*.[$OS] $OUT/*/*/*/*.[$OS] $OUT/*/*/*/*/*.[$OS]

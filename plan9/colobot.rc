@@ -1,0 +1,23 @@
+#!/bin/rc
+# colobot [option ...]: Colobot in the window it is run in, at the
+# window's size unless -resolution is given; the game's options are
+# passed on.  Its output goes to $home/lib/colobot/log, its settings
+# and saved games to $home/lib/colobot; the data is in
+# $home/lib/colobot/data (cd ../data; cmake install it there).
+rfork e
+d=$home/lib/colobot
+bin=$home/bin/$objtype/colobot
+if(! test -e /dev/winname || ! test -e /dev/wctl){
+	echo colobot: run it in a rio or riva window >[1=2]
+	exit nowindow
+}
+mkdir -p $d
+res=()
+if(! ~ $* -resolution){
+	# the window's size inside its border: minx miny maxx maxy ...
+	r=`{dd -bs 128 -count 1 </dev/wctl >[2]/dev/null}
+	if(~ $#r 6)
+		res=(-resolution `{echo $r(3) - $r(1) - 8 | hoc}^x^`{echo $r(4) - $r(2) - 8 | hoc})
+}
+cd $d
+exec $bin -datadir $d/data $res $* >$d/log >[2=1]
