@@ -146,12 +146,13 @@ void CScreenSetupGraphics::CreateInterface()
         const int MAX_SHADOW_TEXTURE_SIZE = 8192;
         for(int i = 128; i <= Math::Min(m_engine->GetDevice()->GetMaxTextureSize(), MAX_SHADOW_TEXTURE_SIZE); i *= 2)
             shadowOptions[i] = StrUtils::ToString<int>(i)+"x"+StrUtils::ToString<int>(i);
-        pes->SetPossibleValues(shadowOptions);
     }
     else
     {
         pes->ClearState(STATE_ENABLE);
     }
+    // the screen buffer at least, so the slider is never read empty
+    pes->SetPossibleValues(shadowOptions);
     pos.y += ddim.y/2;
     pos.x += 0.005f;
     ddim.x = 0.40f;

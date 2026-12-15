@@ -50,18 +50,26 @@ void CEnumSlider::SetVisibleValue(float value)
     {
         if (value == m_values[i])
         {
-            m_visibleValue = static_cast<float>(i) / (m_values.size()-1);
+            // one value: the slider stays at 0, not 0/0
+            m_visibleValue = m_values.size() > 1 ? static_cast<float>(i) / (m_values.size()-1) : 0.0f;
         }
     }
 }
 
 unsigned int CEnumSlider::GetVisibleValueIndex()
 {
+    if (m_values.size() <= 1 || !(m_visibleValue > 0.0f))
+        return 0;
+    if (m_visibleValue >= 1.0f)
+        return m_values.size()-1;
     return round(m_visibleValue * (m_values.size()-1));
 }
 
 float CEnumSlider::GetVisibleValue()
 {
+    // a slider with no values (the device offers none) reads as 0
+    if (m_values.empty())
+        return 0.0f;
     return m_values[GetVisibleValueIndex()];
 }
 
