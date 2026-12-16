@@ -1226,6 +1226,8 @@ Event CApplication::ProcessSystemEvent()
             Gfx::DeviceConfig newConfig = *m_deviceConfig;
             newConfig.size.x = m_private->currentEvent.window.data1;
             newConfig.size.y = m_private->currentEvent.window.data2;
+            GetLogger()->Info("SIZE_CHANGED %%x%% (was %%x%%)", newConfig.size.x, newConfig.size.y,
+                m_deviceConfig->size.x, m_deviceConfig->size.y);
             if (newConfig.size != m_deviceConfig->size)
                 ChangeVideoConfig(newConfig, /* isSetSize */ false);
         }
