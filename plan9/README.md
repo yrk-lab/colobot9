@@ -17,9 +17,8 @@ On 9front (amd64), in a rio or riva window:
 - Sound effects, and music once it is installed (mk music, below).
 - The game is drawn at its window's size and lays itself out again
   when the window is resized; it quits when the window is deleted.
-- colobot, the rc script mk install puts in $home/bin/rc, runs the
-  game in the window it is started in, at that window's size; the
-  game's log goes to $home/lib/colobot/log.
+- colobot, typed in a rio or riva window, runs the game in it at its
+  size; the game's log goes to $home/lib/colobot/log.
 - With $mgstats=n, minigl prints every n frames the frame time, the
   triangles and devdraw's 'T' calls per frame; with $mgops set too,
   the calls and vertices of each draw op.
@@ -66,8 +65,9 @@ tests use; include/ has the headers that Plan 9 lacks (libintl.h:
 no translations; getopt.h; posix.h, put in front of every file) and
 the ones CMake would make (common/config.h, common/version.h).
 
-The game takes common/system/system_plan9 (saves in
-$home/lib/colobot, opens paths and links with the plumber) and
+The game takes common/system/system_plan9 (the window's size, the
+data, settings, saves and log in $home/lib/colobot, opens paths and
+links with the plumber) and
 common/image_png_sdl (PNG through SDL_image) in place of the Linux
 and libpng versions, and these, built by native/mkfile:
 
@@ -182,15 +182,13 @@ In native/, after mk game:
 puts, for the user who runs it:
 
 - 6.colobot in $home/bin/$objtype/colobot;
-- ../colobot.rc in $home/bin/rc/colobot;
 - the data in $home/lib/colobot/data: colobot-data (DATA, default
   ../../data) laid out by ../datainst.rc as its CMake install does
   without translations and music;
 - the music in $home/lib/colobot/data/music, by mk music (below);
   MUSIC=no leaves it out.
 
-BIN puts the game elsewhere, the script and the data staying in the
-home; the script then runs the game from there:
+BIN puts the game elsewhere, the data staying in the home:
 
 	mk 'MINIGL=...' 'FREETYPE=...' 'BIN=/'$objtype/bin/games install
 
@@ -224,6 +222,10 @@ In a rio or riva window:
 	colobot
 
 runs the game in that window, at its size less rio's border, unless
--resolution is given; the game's other options are passed on (for
-example -runscene missions101).  Saved games and settings go to
-$home/lib/colobot, and the game's log to $home/lib/colobot/log.
+-resolution is given; it takes the game's other options too (for
+example -runscene missions101).  It finds its data in
+$home/lib/colobot/data, else in /sys/games/lib/colobot, unless
+-datadir is given.  Settings and saved games go to
+$home/lib/colobot/saves, and the game's output to
+$home/lib/colobot/log (and its log.txt there), not over the window.
+Started outside a window, it says so and exits.
