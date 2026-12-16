@@ -29,6 +29,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <cstddef>
+#include <cstdlib>
 
 using namespace Gfx;
 
@@ -102,7 +103,12 @@ void Arrays3D(const Vertex3D* v, bool normals, bool colors)
 //! The detail texture, multiplied in by a second pass at equal depth
 void DetailPass(CMGDevice* device, unsigned int detail, GLenum mode, int count, const Vertex3D* v)
 {
-    if (detail == 0 || device->GetTransparency() != TransparencyMode::NONE)
+    // $cbnodetail set: no detail pass, to measure what it costs
+    static int nodetail = -1;
+    if (nodetail < 0)
+        nodetail = getenv("cbnodetail") != nullptr;
+
+    if (detail == 0 || nodetail || device->GetTransparency() != TransparencyMode::NONE)
         return;
 
     Unlit();
