@@ -148,6 +148,31 @@ The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
+### On the 4th edition (9legacy), arm
+
+The game also builds and runs on 9legacy on a Raspberry Pi 3 (arm,
+1 GB).  The C++ is translated on Linux (objtype=arm, as above:
+edg9's mk 'dupok=1' 'objtype=arm', in libcxx mk 'dupok=1'
+'objtype=arm' src, here mk 'objtype=arm' and mk 'objtype=arm'
+game) and out/arm copied over; native/ then builds as on 9front.
+
+- The compilers: 5c, 5l and ar of branch arm-toolchain of the
+  9legacy fork, installed as the system's.  Besides dupok it has
+  four fixes the game needs: cc's vlong cast to void (libc++'s
+  atomics), a float truth test compared as a float, no DIV or MOD
+  made conditional (5l's call for them kept the condition on its
+  first instruction only: the stack pointer ended 8 bytes off), and
+  subnormal float constants in the loader.
+- sdl9 from its main (with the reader for the 4th edition's
+  /dev/cons, which has no /dev/kbd), FreeType and minigl build
+  unchanged.
+
+On a Raspberry Pi 3 with the VideoCore IV driver, at 640x440 and
+the Lowest settings, the menu draws in about 120 ms and a mission in
+about 1.5 s a frame, most of it in the kernel's draw calls.  The
+textures stay well inside the 80 MB the kernel keeps for images.
+There is no sound yet: the game does not open the audio device.
+
 ## Installing
 
 In native/, after mk game:
