@@ -94,7 +94,7 @@ commands are rc; mk's arguments with an = in them are quoted.
 - The compilers, loader and ar of branch dupok of the 9front fork,
   and branch ld-subnormal (CBotFileUtils_test has a float below
   FLT_MIN): bound over the system's, or a system on a branch of the
-  fork that merges both (colobot, riva-colobot).
+  fork that merges both (colobot, next).
 - edg9 in $home/src/edg9, set up as its doc/native.md says: a cpfe
   in $home/bin/$objtype/cpfe, EDG's sources in $home/src/edg,
   libc++'s patched headers in $home/lib/libcxx17, and its runtime
