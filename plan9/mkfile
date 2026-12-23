@@ -37,36 +37,7 @@ CPPFLAGS=\
 	-I../colobot-common/src\
 	-Itest\
 
-# CBot/src/CMakeLists.txt
-CBOT=CBotCStack CBotClass CBotDebug CBotDefParam CBotExternalCall \
-	CBotFileUtils CBotInstr/CBotBlock CBotInstr/CBotBoolExpr \
-	CBotInstr/CBotBreak CBotInstr/CBotCase CBotInstr/CBotCatch \
-	CBotInstr/CBotCondition CBotInstr/CBotDefArray \
-	CBotInstr/CBotDefBoolean CBotInstr/CBotDefClass \
-	CBotInstr/CBotDefFloat CBotInstr/CBotDefInt CBotInstr/CBotDefString \
-	CBotInstr/CBotDo CBotInstr/CBotEmpty CBotInstr/CBotExprLitBool \
-	CBotInstr/CBotExprLitChar CBotInstr/CBotExprLitNan \
-	CBotInstr/CBotExprLitNull CBotInstr/CBotExprLitNum \
-	CBotInstr/CBotExprLitString CBotInstr/CBotExprRetVar \
-	CBotInstr/CBotExprUnaire CBotInstr/CBotExprVar \
-	CBotInstr/CBotExpression CBotInstr/CBotFieldExpr CBotInstr/CBotFor \
-	CBotInstr/CBotFunction CBotInstr/CBotIf CBotInstr/CBotIndexExpr \
-	CBotInstr/CBotInstr CBotInstr/CBotInstrCall \
-	CBotInstr/CBotInstrMethode CBotInstr/CBotInstrUtils \
-	CBotInstr/CBotLeftExpr CBotInstr/CBotLeftExprVar \
-	CBotInstr/CBotListArray CBotInstr/CBotListExpression \
-	CBotInstr/CBotListInstr CBotInstr/CBotLogicExpr CBotInstr/CBotNew \
-	CBotInstr/CBotParExpr CBotInstr/CBotPostIncExpr \
-	CBotInstr/CBotPreIncExpr CBotInstr/CBotRepeat CBotInstr/CBotReturn \
-	CBotInstr/CBotSwitch CBotInstr/CBotThrow CBotInstr/CBotTry \
-	CBotInstr/CBotTwoOpExpr CBotInstr/CBotWhile CBotProgram CBotStack \
-	CBotToken CBotTypResult CBotUtils CBotVar/CBotVar \
-	CBotVar/CBotVarArray CBotVar/CBotVarBoolean CBotVar/CBotVarClass \
-	CBotVar/CBotVarFloat CBotVar/CBotVarInt CBotVar/CBotVarPointer \
-	CBotVar/CBotVarString stdlib/Compilation stdlib/FileFunctions \
-	stdlib/MathFunctions stdlib/StringFunctions
-COMMON=stringutils stringutils_case
-TESTS=CBot_test CBotToken_test CBotFileUtils_test
+<files.mk
 
 all:V: ${CBOT:%=$O/CBot/%.c} ${COMMON:%=$O/common/%.c} ${TESTS:%=$O/test/%.c} $O/test/main.c $O/test/gtest.c
 

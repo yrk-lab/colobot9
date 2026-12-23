@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <cassert>
 #include <csignal>
+#include <exception>
 #include <iostream>
 #include <thread>
 

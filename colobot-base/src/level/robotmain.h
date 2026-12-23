@@ -39,6 +39,7 @@
 #include <map>
 #include <set>
 #include <stdexcept>
+#include <vector>
 
 #include <glm/glm.hpp>
 

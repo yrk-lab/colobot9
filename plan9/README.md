@@ -148,6 +148,18 @@ The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
+### With clang
+
+clang/mkfile builds the same files with clang instead of edg9 and 6c,
+from llvm-project's plan9 branch (its plan9/interop.md).  Nothing is
+translated to C and THIRD's glm needs no patch.  In plan9/clang:
+
+	mk test		# CBot's tests
+	mk game		# 6.colobot
+	mk install
+
+It uses sdl9, FreeType and minigl as above.
+
 ### On the 4th edition (9legacy), arm
 
 The game also builds and runs on 9legacy on a Raspberry Pi 3 (arm,
