@@ -12,6 +12,9 @@
 </$objtype/mkfile
 
 CFLAGS=-FVw
+# intptr for a u.h that lacks it (the 4th edition's has only uintptr;
+# 32-bit, as its targets are): npe's headers use it
+CFLAGS=$CFLAGS `{grep -s '[ 	]intptr;' /$objtype/include/u.h || echo '-Dintptr=long'}
 EDG9=$home/src/edg9
 RT=$EDG9/plan9
 LIBCXX=$EDG9/libcxx/out/$objtype/src

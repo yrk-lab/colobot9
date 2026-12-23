@@ -176,6 +176,7 @@ void CMGDevice::Destroy()
 void CMGDevice::ConfigChanged(const DeviceConfig& newConfig)
 {
     m_config = newConfig;
+    GetLogger()->Info("CMGDevice::ConfigChanged %%x%%", m_config.size.x, m_config.size.y);
     mgresize(m_config.size.x, m_config.size.y);
 #ifdef __plan9__
     // the window was resized (SDL_WINDOWEVENT_SIZE_CHANGED): the frame
