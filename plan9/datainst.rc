@@ -1,0 +1,38 @@
+#!/bin/rc
+# datainst.rc src dst: colobot-data's tree (the data submodule) laid
+# out as its CMake install does with TRANSLATIONS=OFF and MUSIC=OFF:
+# the directories as they are, the help files of each category under
+# help/E, and no sources (textures-src, models-new, i18n-tools).
+rfork e
+if(! ~ $#* 2){
+	echo usage: datainst.rc src dst >[1=2]
+	exit usage
+}
+s=$1
+d=$2
+if(! test -d $s/levels){
+	echo datainst.rc: no colobot-data in $s >[1=2]
+	exit nodata
+}
+mkdir -p $d
+for(x in ai fonts icons levels models sounds textures){
+	mkdir -p $d/$x
+	dircp $s/$x $d/$x
+}
+rm -f $d/levels/CMakeLists.txt
+mkdir -p $d/mods
+for(m in `{ls $s/mods}){
+	b=`{basename $m}
+	mkdir -p $d/mods/$b
+	dircp $m $d/mods/$b
+	rm -rf $d/mods/$b/textures-src
+}
+# help/CMakeLists.txt: category, and where it goes under help/E
+for(c in bots:object cbot:cbot generic: object:object programs:programs){
+	src=`{echo $c | sed 's/:.*//'}
+	sub=`{echo $c | sed 's/.*://'}
+	sub=$"sub	# generic's goes in help/E itself
+	mkdir -p $d/help/E/$sub
+	cp $s/help/$src/E/* $d/help/E/$sub
+}
+echo data in $d: `{du -s $d | awk '{print $1}'} KB

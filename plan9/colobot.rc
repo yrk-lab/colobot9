@@ -1,0 +1,21 @@
+#!/bin/rc
+# colobot [option ...]: Colobot in a new window of the rio (or riva)
+# it is run in; the game's options are passed on.  Saved games and
+# settings go to $home/lib/colobot, the data is $home/lib/colobot/data
+# (native/mkfile's mk install puts this in $home/bin/rc).
+rfork e
+d=$home/lib/colobot
+bin=$home/bin/$cputype/colobot
+if(~ $1 -inwindow){
+	shift
+	cd $d
+	if(! ~ $* -resolution) $bin -datadir $d/data -resolution 640x480 $*
+	if not $bin -datadir $d/data $*
+	exit $status
+}
+if(~ $wsys '' || ! test -e /dev/wctl){
+	echo colobot: run it in a rio or riva window >[1=2]
+	exit nowsys
+}
+# 640x480 inside rio's 4-pixel border
+window -m -dx 648 -dy 488 colobot -inwindow $*
