@@ -1,4 +1,5 @@
 out/
-clang/obj/
-clang/?.colobot
-clang/?.cbottest
+native/*.[05678kqv]
+native/*.ctors.c
+native/?.cbottest*
+native/?.colobot*

@@ -148,17 +148,20 @@ The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
-### With clang
+### With clang (fe=clang)
 
-clang/mkfile builds the same files with clang instead of edg9 and 6c,
-from llvm-project's plan9 branch (its plan9/interop.md).  Nothing is
-translated to C and THIRD's glm needs no patch.  In plan9/clang:
+native/ can also compile the C++ with clang, from llvm-project's plan9
+branch (its plan9/interop.md), with no translation and no edg9.  fe
+picks, and edg is the default:
 
-	mk test		# CBot's tests
-	mk game		# 6.colobot
-	mk install
+	mk 'fe=clang' test	# CBot's tests
+	mk 'fe=clang' 'MINIGL=...' 'FREETYPE=...' game
+	mk 'fe=clang' 'MINIGL=...' 'FREETYPE=...' install
 
-It uses sdl9, FreeType and minigl as above.
+The game is 6.colobot.clang there, its objects are in
+out/$objtype.clang, and edg9's stay as they are.  Both need sdl9,
+FreeType, minigl and THIRD as above; glm works for clang with or
+without glm.diff.  It is amd64 only.
 
 ### On the 4th edition (9legacy), arm
 

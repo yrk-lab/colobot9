@@ -1,5 +1,5 @@
 # The C++ files of CBot, its tests and the game, for the edg9 build
-# (mkfile, game.mk) and clang's (clang/mkfile).
+# (mkfile, game.mk) and clang's (native/clang.mk).
 
 # CBot/src/CMakeLists.txt
 CBOT=CBotCStack CBotClass CBotDebug CBotDefParam CBotExternalCall \
