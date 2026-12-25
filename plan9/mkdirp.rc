@@ -1,0 +1,7 @@
+#!/bin/rc
+# mkdirp.rc dir: mkdir -p for recipes that run at the same time (NPROC).
+# Plan 9's mkdir -p fails if another one makes one of the directories
+# just before it does; the next try then gets further.
+for(i in 1 2 3 4 5 6 7 8)
+	if(! test -d $1) mkdir -p $1 >[2]/dev/null
+test -d $1 || mkdir -p $1

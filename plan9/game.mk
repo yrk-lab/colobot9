@@ -24,20 +24,16 @@ GAMEFLAGS=\
 	-I../lib/localename\
 
 
-# Plan 9 versions of POSIX calls the game makes, and what edg9's runtime
-# lacks
-GLUE=getopt posix exceptptr
-
 game:V: ${GAME:%=$O/game/%.c} $O/game/main.c ${GLUE:%=$O/game/plan9/%.c}
 
 $O/game/%.c:	../colobot-base/src/%.cpp
-	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
+	rc mkdirp.rc `{echo $target | sed 's,/[^/]*$,,'}
 	$CPFE $CPPFLAGS $GAMEFLAGS --gen_c_file_name $target $prereq
 
 $O/game/main.c:	../colobot-app/src/main.cpp
-	mkdir -p $O/game
+	rc mkdirp.rc $O/game
 	$CPFE $CPPFLAGS $GAMEFLAGS --gen_c_file_name $target $prereq
 
 $O/game/plan9/%.c:	%.cpp
-	mkdir -p $O/game/plan9
+	rc mkdirp.rc $O/game/plan9
 	$CPFE $CPPFLAGS $GAMEFLAGS --gen_c_file_name $target $prereq

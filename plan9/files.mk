@@ -113,3 +113,7 @@ GAME=app/app app/controller app/input app/modman app/pathman \
 	ui/screen/screen_setup_display ui/screen/screen_setup_game \
 	ui/screen/screen_setup_graphics ui/screen/screen_setup_sound \
 	ui/screen/screen_welcome ui/studio
+
+# Plan 9 versions of POSIX calls the game makes, and what edg9's runtime
+# lacks (the edg9 build)
+GLUE=getopt posix exceptptr

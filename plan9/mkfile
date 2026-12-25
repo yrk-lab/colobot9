@@ -42,19 +42,19 @@ CPPFLAGS=\
 all:V: ${CBOT:%=$O/CBot/%.c} ${COMMON:%=$O/common/%.c} ${TESTS:%=$O/test/%.c} $O/test/main.c $O/test/gtest.c
 
 $O/CBot/%.c:	../CBot/src/CBot/%.cpp
-	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
+	rc mkdirp.rc `{echo $target | sed 's,/[^/]*$,,'}
 	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
 
 $O/common/%.c:	../colobot-common/src/common/%.cpp
-	mkdir -p $O/common
+	rc mkdirp.rc $O/common
 	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
 
 $O/test/%.c:	../test/src/CBot/%.cpp
-	mkdir -p $O/test
+	rc mkdirp.rc $O/test
 	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
 
 $O/test/%.c:	test/%.cpp
-	mkdir -p $O/test
+	rc mkdirp.rc $O/test
 	$CPFE $CPPFLAGS --gen_c_file_name $target $prereq
 
 <game.mk

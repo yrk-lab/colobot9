@@ -105,8 +105,9 @@ commands are rc; mk's arguments with an = in them are quoted.
   there will do).
 - For the game:
   - FreeType 2.15 or later, which has a Plan 9 mkfile: unpack it
-    anywhere and run mk there; give its directory as FREETYPE
-    (default /sys/src/freetype).
+    in /sys/src/freetype or $home/src/freetype-2.15.0 (or another
+    $home/src/freetype*) and run mk there; for a tree elsewhere, give
+    its directory as FREETYPE.
   - sdl9 (npe's fork, with SDL2, SDL_image and SDL_ttf): mk install
     in its checkout, then in libnpe_sdl2_ttf mk 'FREETYPE=...'
     install.  This puts the headers in /sys/include/npe and the
@@ -136,6 +137,10 @@ CBot and its tests:
 	mk			# CBot's C, about 7 minutes
 	cd native
 	mk; mk test		# 175 tests, 0 failed
+
+mk in native translates the C that isn't there yet itself, so the two
+mk's in plan9 can be left out; they are what renews the C after a
+change to the C++.
 
 The game:
 

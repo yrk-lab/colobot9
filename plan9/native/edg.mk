@@ -1,6 +1,7 @@
-# fe=edg: compiles the C that ../mkfile translated into ../out/$objtype
+# fe=edg: compiles the C that ../mkfile translates into ../out/$objtype
 # with the native compiler, and links it with edg9's runtime and libc++
-# objects.
+# objects.  C that isn't there yet is translated first, by ../mkfile;
+# C that is there is taken as it is (cd ..; mk; mk game renews it).
 # edg9 needs: plan9/librt.a$O and rt.main.$O (cd plan9; mk), and
 # libc++'s sources compiled (cd libcxx/plan9; mk dupok=1 ...).
 # CBot's stringstreams and the tests' cout also need libc++'s ios,
@@ -19,13 +20,20 @@ EDG9=$home/src/edg9
 RT=$EDG9/plan9
 LIBCXX=$EDG9/libcxx/out/$objtype/src
 OUT=../out/$objtype
-CBOT=`{cd $OUT && ls CBot/*.c CBot/*/*.c common/*.c | sed 's/\.c$//'}
-TESTS=CBot_test CBotToken_test CBotFileUtils_test main gtest
+
+<../files.mk
+
+CBOTO=${CBOT:%=$OUT/CBot/%.$O} ${COMMON:%=$OUT/common/%.$O}
+TESTO=${TESTS:%=$OUT/test/%.$O} $OUT/test/main.$O $OUT/test/gtest.$O
+GAMEO=${GAME:%=$OUT/game/%.$O} $OUT/game/main.$O ${GLUE:%=$OUT/game/plan9/%.$O}
 # COMDAT functions under #pragma dupok: objects, not an archive
 # (edg9's libcxx.a$O works too with an ar that knows DUPOK: branch
 # dupok of the 9front and plan9f forks, edg9 doc/system.md)
 LIBO=`{ls $LIBCXX/*.c $LIBCXX/*/*.c | sed 's/\.c$/.'$O'/'}
-OBJ=${CBOT:%=$OUT/%.$O} ${TESTS:%=$OUT/test/%.$O}
+
+$OUT/%.c:D:
+	cd ..
+	mk 'objtype='$objtype 'EDG9='$EDG9 'MINIGL='$MINIGL 'SDLINC='$SDLINC out/$objtype/$stem.c
 
 $OUT/%.$O: $OUT/%.c
 	$CC $CFLAGS -o $target $prereq
@@ -33,7 +41,7 @@ $OUT/%.$O: $OUT/%.c
 $LIBCXX/%.$O: $LIBCXX/%.c
 	$CC $CFLAGS -o $target $prereq
 
-cbottest.ctors.$O: $OBJ $LIBO
+cbottest.ctors.$O: $CBOTO $TESTO $LIBO
 	rc $RT/munch $prereq >cbottest.ctors.c
 	$CC $CFLAGS cbottest.ctors.c
 
@@ -45,15 +53,13 @@ $RT/librt.a$O $RT/rt.main.$O:
 # plain one, not a plain one after a dupok one, and functional.cpp
 # defines bad_function_call's destructors that <functional> also has
 # inline
-$O.cbottest: $RT/rt.main.$O $LIBO $OBJ cbottest.ctors.$O $RT/librt.a$O
+$O.cbottest: $RT/rt.main.$O $LIBO $CBOTO $TESTO cbottest.ctors.$O $RT/librt.a$O
 	$LD $LDFLAGS -o $target $prereq
 
 # The game: ../game.mk's C, the glue in ../physfs, ../sndfile and
 # ../openal, sdl9 (installed: its libraries and SDLINC), minigl and
 # FreeType's libfreetype (builds/plan9).  It is a libthread program,
 # as sdl9 needs: edg9's rt.threadmain and librtthread, not rt.main.
-GAMEC=`{cd $OUT && ls game/*.c game/*/*.c game/*/*/*.c game/*/*/*/*.c >[2]/dev/null | sed 's/\.c$//'}
-GAMEO=${GAMEC:%=$OUT/%.$O}
 # physfs.c and al.c use edg9's C library, as the game does;
 # sndfile.c (stb_vorbis) wants npe's stdint.h and no stdio
 GLUEO=physfs.$O al.$O sndfile.$O
@@ -68,8 +74,6 @@ sndfile.$O: ../sndfile/sndfile.c
 	$CC $CFLAGS -p -I/sys/include/npe -I../sndfile -D__plan9__ -D__$objtype^__ -o $target $prereq
 
 # the game runs CBot, and common/stringutils is CBot's
-CBOTO=${CBOT:%=$OUT/%.$O}
-
 colobot.ctors.$O: $GAMEO $CBOTO $LIBO
 	rc $RT/munch $prereq >colobot.ctors.c
 	$CC $CFLAGS colobot.ctors.c

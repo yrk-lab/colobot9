@@ -9,9 +9,10 @@
 fe=edg
 
 # sdl9 (installed: its libraries and SDLINC), minigl and FreeType's
-# libfreetype (builds/plan9)
+# libfreetype (builds/plan9): /sys/src/freetype, else a tree with a
+# built library in $home/src/freetype*
 MINIGL=$home/src/draw3d/minigl
-FREETYPE=/sys/src/freetype
+FREETYPE=`{ls -d /sys/src/freetype/libfreetype.a$O $home/src/freetype*/libfreetype.a$O >[2]/dev/null | awk 'NR == 1 {sub("/[^/]*$", ""); d = $0} END {print d ? d : "/sys/src/freetype"}'}
 SDLINC=/sys/include/npe/SDL2
 GAMELIBS=\
 	$MINIGL/libminigl.a$O\
