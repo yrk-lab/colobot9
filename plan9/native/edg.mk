@@ -48,7 +48,7 @@ cbottest.ctors.$O: $CBOTO $TESTO $LIBO
 
 $RT/librt.a$O $RT/edg.main.$O $RT/edg.threadmain.$O:
 	cd $RT
-	mk 'CXX9='$CXX9 `{basename $target}
+	for(i in $target) mk 'CXX9='$CXX9 `{basename $i}
 
 # libc++'s objects first: the loader takes a dupok definition after a
 # plain one, not a plain one after a dupok one, and functional.cpp
@@ -57,30 +57,16 @@ $RT/librt.a$O $RT/edg.main.$O $RT/edg.threadmain.$O:
 $O.cbottest: $RT/edg.main.$O $LIBO $CBOTO $TESTO cbottest.ctors.$O $RT/librt.a$O
 	$LD $LDFLAGS -o $target $prereq
 
-# The game: ../game.mk's C, the glue in ../physfs, ../sndfile and
-# ../openal, sdl9 (installed: its libraries and SDLINC), minigl and
-# FreeType's libfreetype (builds/plan9).  It is a libthread program,
-# as sdl9 needs: edg9's edg.threadmain, not edg.main.
-# physfs.c and al.c use cxx9's C library, as the game does;
-# sndfile.c (stb_vorbis) wants npe's stdint.h and no stdio
-GLUEO=physfs.$O al.$O sndfile.$O
-
-physfs.$O: ../physfs/physfs.c
-	$CC $CFLAGS -p -I$CXX9/edg/include -I$CXX9/include -I../physfs -o $target $prereq
-
-# SDL.h takes the C library that is already there
-al.$O: ../openal/al.c
-	$CC $CFLAGS -p -D__EDG9_STDLIB_H -I$CXX9/edg/include -I$CXX9/include -I$SDLINC -I../openal -o $target $prereq
-
-sndfile.$O: ../sndfile/sndfile.c
-	$CC $CFLAGS -p -I/sys/include/npe -I../sndfile -D__plan9__ -D__$objtype^__ -o $target $prereq
-
+# The game: ../game.mk's C, sdl9 (installed: its libraries and
+# SDLINC), minigl and FreeType's libfreetype (builds/plan9).  It is a
+# libthread program, as sdl9 needs: edg9's edg.threadmain, not
+# edg.main.
 # the game runs CBot, and common/stringutils is CBot's
 colobot.ctors.$O: $GAMEO $CBOTO $LIBO
 	rc $RT/munch $prereq >colobot.ctors.c
 	$CC $CFLAGS colobot.ctors.c
 
-$O.colobot: $RT/edg.threadmain.$O $LIBO $GAMEO $CBOTO $GLUEO colobot.ctors.$O $RT/librt.a$O
+$O.colobot: $RT/edg.threadmain.$O $LIBO $GAMEO $CBOTO colobot.ctors.$O $RT/librt.a$O
 	$LD $LDFLAGS -o $target $prereq $GAMELIBS
 
 clean:V:
