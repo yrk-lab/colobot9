@@ -1,7 +1,7 @@
 /*
  * The start of the game built by clang: sdl9 needs a libthread program,
  * whose main is libthread's, so main.cpp's is compiled as colobotmain
- * (-Dmain=colobotmain).  With edg9, its rt.threadmain does this.
+ * (-Dmain=colobotmain).  With edg9, its edg.threadmain does this.
  */
 #include <u.h>
 #include <libc.h>

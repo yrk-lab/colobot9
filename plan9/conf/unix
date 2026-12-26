@@ -4,13 +4,15 @@
 
 # the edg9 checkout
 EDG9=$HOME/edg9
+# the cxx9 checkout (the C headers), at edg9's conf/cxx9rev
+CXX9=$HOME/cxx9
 # EDG's source tree, built with edg9's edg/mkfile, and its cpfe
 EDG=$HOME/edg9-work/edg
 CPFE=$EDG/build/plan9/bin/cpfe
 # a 9front tree, for its headers ($NINE/$objtype/include, $NINE/sys/include)
 NINE=$HOME/edg9-work/9front
-# libc++'s headers as edg9's libcxx/mkfile conf left them
-LIBCXX=$HOME/edg9-work/libcxx17
+# libc++ 17 for EDG: libcxx in edg9's LLVM (its conf/unix)
+LIBCXX=$HOME/edg9-work/llvm17/libcxx
 # draw3d's minigl
 MINIGL=$HOME/draw3d/minigl
 # sdl9's SDL2 headers (installed by its mk install, or its checkout's)
