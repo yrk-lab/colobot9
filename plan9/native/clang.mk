@@ -23,17 +23,15 @@ CXXFLAGS=$TARGET '-std=c++20' $OPT -w\
 	-I../../CBot/src\
 	-I../../lib/localename\
 	-isystem $SDLINC\
-	-isystem ../physfs -isystem ../sndfile -isystem ../openal/AL\
+	-isystem $SDLINC/../physfs -isystem $SDLINC/../sndfile -isystem $SDLINC/../AL\
 	-isystem $THIRD
 CFLAGS=$TARGET $OPT -w
-# the C headers of clang's libc++, as the game has them
-CLIB=-isystem /sys/include/clang/kencc-c++/c
 
 CBOTO=${CBOT:%=$B/cbot/%.$O} ${COMMON:%=$B/common/%.$O}
 TESTO=${TESTS:%=$B/test/%.$O} $B/glue/main.$O $B/glue/gtest.$O
 GAMEO=${GAME:%=$B/game/%.$O} $B/main.$O\
 	$B/plan9/getopt.$O $B/plan9/posix.$O\
-	$B/c/threadmain.$O $B/c/physfs.$O $B/c/al.$O $B/c/sndfile.$O
+	$B/c/threadmain.$O
 
 # all of them at once, as two mkdir -p can trip over each other
 $B/dirs:
@@ -70,16 +68,6 @@ $B/main.$O: ../../colobot-app/src/main.cpp $B/dirs
 
 $B/c/threadmain.$O: ../threadmain.c $B/dirs
 	clang $CFLAGS -c -o $target ../threadmain.c
-
-$B/c/physfs.$O: ../physfs/physfs.c $B/dirs
-	clang $CFLAGS $CLIB -I../physfs -c -o $target ../physfs/physfs.c
-
-# as with edg9, SDL.h takes the C library that is already there
-$B/c/al.$O: ../openal/al.c $B/dirs
-	clang $CFLAGS $CLIB -D__EDG9_STDLIB_H -I$SDLINC -I../openal -c -o $target ../openal/al.c
-
-$B/c/sndfile.$O: ../sndfile/sndfile.c $B/dirs
-	clang $CFLAGS -I/sys/include/npe -I../sndfile -D__amd64__ -c -o $target ../sndfile/sndfile.c
 
 clean:V:
 	rm -rf $B [$OS].colobot.clang [$OS].cbottest.clang

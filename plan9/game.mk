@@ -1,12 +1,12 @@
 # The game: colobot-base/src as the minigl build has it
 # (cmake -DCOLOBOT_GRAPHICS=minigl), and colobot-app's main, with
 # common/system/system_plan9 and common/image_png_sdl for their Linux
-# and libpng versions.  SDL2, SDL_image and SDL_ttf are sdl9's
-# (SDLINC); PhysicsFS, libsndfile and OpenAL are the subsets in
-# physfs/, sndfile/ and openal/ (native/mkfile builds them).
+# and libpng versions.  SDL2, SDL_image, SDL_ttf, PhysicsFS, libsndfile
+# and OpenAL are sdl9's: SDLINC is one of the directories of its
+# headers, the others are beside it.
 MKSHELL=$PLAN9/bin/rc
 
-# sdl9's SDL2 headers after Plan 9's, then the glue's, then THIRD:
+# sdl9's headers after Plan 9's, then THIRD:
 # a directory with the header-only glm, patched by glm.diff, and
 # nlohmann (json)
 GAMEFLAGS=\
@@ -14,9 +14,9 @@ GAMEFLAGS=\
 	-DTEST_VIRTUAL=\
 	-D__plan9__ -D__$objtype'__'\
 	--sys_include $SDLINC\
-	--sys_include physfs\
-	--sys_include sndfile\
-	--sys_include openal/AL\
+	--sys_include $SDLINC/../physfs\
+	--sys_include $SDLINC/../sndfile\
+	--sys_include $SDLINC/../AL\
 	--sys_include $THIRD\
 	-Iinclude\
 	-I$MINIGL\

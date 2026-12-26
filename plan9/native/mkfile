@@ -16,6 +16,9 @@ FREETYPE=`{ls -d /sys/src/freetype/libfreetype.a$O $home/src/freetype*/libfreety
 SDLINC=/sys/include/npe/SDL2
 GAMELIBS=\
 	$MINIGL/libminigl.a$O\
+	/$objtype/lib/libnpe_physfs.a\
+	/$objtype/lib/libnpe_vorbis.a\
+	/$objtype/lib/libnpe_openal.a\
 	/$objtype/lib/libnpe_sdl2_ttf.a\
 	/$objtype/lib/libnpe_sdl2.a\
 	$FREETYPE/libfreetype.a$O\

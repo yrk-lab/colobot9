@@ -69,15 +69,12 @@ The game takes common/system/system_plan9 (the window's size, the
 data, settings, saves and log in $home/lib/colobot, opens paths and
 links with the plumber) and
 common/image_png_sdl (PNG through SDL_image) in place of the Linux
-and libpng versions, and these, built by native/mkfile:
+and libpng versions, and these:
 
-- sdl9 (npe's fork: SDL2, SDL_image with PNG, SDL_ttf over
-  FreeType), installed.
-- physfs/: the part of PhysicsFS 3 the game uses, over plain
-  directories.
-- sndfile/: libsndfile's reading of WAV and Ogg Vorbis (stb_vorbis).
-- openal/: the part of OpenAL the game uses, mixed in SDL's audio
-  callback (from warzone9, with distance models and pitch).
+- sdl9 (npe's fork), installed: SDL2, SDL_image with PNG, SDL_ttf
+  over FreeType, and the parts of PhysicsFS 3 (over plain
+  directories), libsndfile (WAV and Ogg Vorbis) and OpenAL that the
+  game uses.
 - getopt.cpp and posix.cpp: getopt_long_only and putenv("N=v").
 
 ## Building on Plan 9
