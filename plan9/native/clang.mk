@@ -1,9 +1,9 @@
-# fe=clang: compiles the C++ itself with clang, whose
+# cxx=clang: compiles the C++ itself with clang, whose
 # x86_64-unknown-plan9-kencc objects link with 6l beside 6c's
 # (llvm-project's plan9/interop.md).  Nothing is translated and edg9
 # isn't needed; the C++ library and runtime are clang's.  glm and
 # nlohmann are in THIRD, glm with or without glm.diff.  Headers are not
-# tracked: mk 'fe=clang' clean after changing one.
+# tracked: mk 'cxx=clang' clean after changing one.
 
 TESTPROG=$O.cbottest.clang
 PROG=$O.colobot.clang

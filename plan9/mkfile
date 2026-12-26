@@ -11,7 +11,7 @@
 
 MKSHELL=$PLAN9/bin/rc
 objtype=amd64
-# where things are (edg9, EDG and cpfe, headers, minigl): conf/unix
+# where things are (edg9, cxx9, EDG and cpfe, headers, minigl): conf/unix
 # on a host with plan9port, conf/plan9 on Plan 9 itself
 HOSTOS=`{if(~ $#PLAN9 0) echo plan9; if not echo unix}
 <conf/$HOSTOS
@@ -29,7 +29,8 @@ CPPFLAGS=\
 	'-D_Noreturn='\
 	--sys_include $EDG9/libcxx/include\
 	--sys_include $LIBCXX/include\
-	--sys_include $EDG9/include\
+	--sys_include $CXX9/edg/include\
+	--sys_include $CXX9/include\
 	--sys_include $EDG/include_c++\
 	--sys_include $NINE/$objtype/include\
 	--sys_include $NINE/sys/include\

@@ -46,10 +46,10 @@ With plan9port's mk, in this directory:
 	mk			# CBot and its tests
 	mk game		# the game
 
-conf/unix says where edg9, EDG and its cpfe, the 9front headers,
-libc++'s headers, minigl, sdl9's SDL2 headers (SDLINC) and a
-directory with glm and nlohmann (THIRD) are; any of them can also be
-given on mk's command line.
+conf/unix says where edg9, cxx9 (its C headers and runtime), EDG and
+its cpfe, the 9front headers, libc++'s headers, minigl, sdl9's SDL2
+headers (SDLINC) and a directory with glm and nlohmann (THIRD) are;
+any of them can also be given on mk's command line.
 
 The C lands in out/$objtype.  edg9 must have translated its runtime
 (mk dupok=1) and libc++'s sources (cd libcxx; mk dupok=1 src) for the
@@ -96,8 +96,8 @@ commands are rc; mk's arguments with an = in them are quoted.
   FLT_MIN): bound over the system's, or a system on a branch of the
   fork that merges both (colobot, next).
 - edg9 in $home/src/edg9, set up as its doc/native.md says: a cpfe
-  in $home/bin/$objtype/cpfe, EDG's sources in $home/src/edg,
-  libc++'s patched headers in $home/lib/libcxx17, and its runtime
+  in $home/bin/$objtype/cpfe, EDG's sources in $home/src/edg, cxx9
+  in $home/src/cxx9, libc++ 17 in $home/src/llvm17, and its runtime
   and libc++'s sources translated (mk 'dupok=1'; cd libcxx;
   mk 'dupok=1' src).  2 GB without swap is enough.
 - This checkout in $home/src/colobot9, and for the game its data
@@ -126,10 +126,10 @@ commands are rc; mk's arguments with an = in them are quoted.
 
 ### Steps
 
-edg9's runtime for the game, a libthread program:
+edg9's runtime, for the tests and for the game, a libthread program:
 
 	cd $home/src/edg9/plan9
-	mk librt.a6 rt.main.6 librtthread.a6 rt.threadmain.6
+	mk librt.a6 edg.main.6 edg.threadmain.6
 
 CBot and its tests:
 
@@ -153,15 +153,15 @@ The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
-### With clang (fe=clang)
+### With clang (cxx=clang)
 
 native/ can also compile the C++ with clang, from llvm-project's plan9
-branch (its plan9/interop.md), with no translation and no edg9.  fe
+branch (its plan9/interop.md), with no translation and no edg9.  cxx
 picks, and edg is the default:
 
-	mk 'fe=clang' test	# CBot's tests
-	mk 'fe=clang' 'MINIGL=...' 'FREETYPE=...' game
-	mk 'fe=clang' 'MINIGL=...' 'FREETYPE=...' install
+	mk 'cxx=clang' test	# CBot's tests
+	mk 'cxx=clang' 'MINIGL=...' 'FREETYPE=...' game
+	mk 'cxx=clang' 'MINIGL=...' 'FREETYPE=...' install
 
 The game is 6.colobot.clang there, its objects are in
 out/$objtype.clang, and edg9's stay as they are.  Both need sdl9,

@@ -1,12 +1,12 @@
-# Plan 9 side: CBot's tests and the game.  fe picks the C++ front end:
+# Plan 9 side: CBot's tests and the game.  cxx picks the C++ compiler:
 #	mk; mk test; mk game; mk install		# edg9, the default
-#	mk 'fe=clang'; mk 'fe=clang' test; ...	# clang
+#	mk 'cxx=clang'; mk 'cxx=clang' test; ...	# clang
 # edg.mk and clang.mk have what each needs and how it builds.  Their
 # objects and programs are apart, so both can be there at once.
 
 </$objtype/mkfile
 
-fe=edg
+cxx=edg
 
 # sdl9 (installed: its libraries and SDLINC), minigl and FreeType's
 # libfreetype (builds/plan9): /sys/src/freetype, else a tree with a
@@ -22,7 +22,7 @@ GAMELIBS=\
 
 default:V: all
 
-<$fe.mk
+<$cxx.mk
 
 all:V: $TESTPROG
 
