@@ -29,6 +29,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <cstddef>
+#include <cstring>
 
 using namespace Gfx;
 
@@ -99,10 +100,59 @@ void Arrays3D(const Vertex3D* v, bool normals, bool colors)
         glDisableClientState(GL_COLOR_ARRAY);
 }
 
+//! true if minigl draws two textures at once (a server with 'G')
+bool TwoUnits()
+{
+    static int two = -1;
+    if (two < 0)
+    {
+        auto e = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+        two = e != nullptr && std::strstr(e, "GL_ARB_multitexture") != nullptr;
+    }
+    return two != 0;
+}
+
+bool WantDetail(CMGDevice* device, unsigned int detail)
+{
+    return detail != 0 && device->GetTransparency() == TransparencyMode::NONE;
+}
+
+/**
+ * The detail texture on unit 1, multiplied in as the albedo is drawn,
+ * as the GL 3.3 shader does; false where minigl has one unit, and
+ * DetailPass is to follow instead
+ */
+bool DetailUnit(CMGDevice* device, unsigned int detail, const Vertex3D* v)
+{
+    if (!WantDetail(device, detail) || !TwoUnits())
+        return false;
+
+    glActiveTexture(GL_TEXTURE1);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, detail);
+    glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    glActiveTexture(GL_TEXTURE0);
+    glClientActiveTexture(GL_TEXTURE1);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glTexCoordPointer(2, GL_FLOAT, sizeof(Vertex3D), reinterpret_cast<const char*>(v) + offsetof(Vertex3D, uv2));
+    glClientActiveTexture(GL_TEXTURE0);
+    return true;
+}
+
+void DetailUnitOff()
+{
+    glActiveTexture(GL_TEXTURE1);
+    glDisable(GL_TEXTURE_2D);
+    glActiveTexture(GL_TEXTURE0);
+    glClientActiveTexture(GL_TEXTURE1);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glClientActiveTexture(GL_TEXTURE0);
+}
+
 //! The detail texture, multiplied in by a second pass at equal depth
 void DetailPass(CMGDevice* device, unsigned int detail, GLenum mode, int count, const Vertex3D* v)
 {
-    if (detail == 0 || device->GetTransparency() != TransparencyMode::NONE)
+    if (!WantDetail(device, detail))
         return;
 
     Unlit();
@@ -120,6 +170,19 @@ void DetailPass(CMGDevice* device, unsigned int detail, GLenum mode, int count, 
     glDepthFunc(GL_LESS);
     glDepthMask(device->GetDepthMask() ? GL_TRUE : GL_FALSE);
     glDisable(GL_BLEND);
+}
+
+//! The albedo drawn, and the detail texture with it or after it
+void DrawWithDetail(CMGDevice* device, unsigned int detail, GLenum mode, int count, const Vertex3D* v)
+{
+    if (DetailUnit(device, detail, v))
+    {
+        glDrawArrays(mode, 0, count);
+        DetailUnitOff();
+        return;
+    }
+    glDrawArrays(mode, 0, count);
+    DetailPass(device, detail, mode, count, v);
 }
 
 } // namespace
@@ -343,8 +406,7 @@ void CMGTerrainRenderer::DrawObject(const glm::mat4& matrix, const CVertexBuffer
     m_lighting.Apply(m_matrices);
     BindTexture(m_albedoTexture);
     Arrays3D(buffer->Data(), true, true);
-    glDrawArrays(mode, 0, count);
-    DetailPass(m_device, m_detailTexture, mode, count, buffer->Data());
+    DrawWithDetail(m_device, m_detailTexture, mode, count, buffer->Data());
 }
 
 // Objects
@@ -492,10 +554,7 @@ void CMGObjectRenderer::Draw(PrimitiveType type, int count, const Vertex3D* v)
     m_matrices.Load();
     m_lighting.Apply(m_matrices);
     Arrays3D(v, true, true);
-    glDrawArrays(mode, 0, count);
-
-    if (!m_triplanar)
-        DetailPass(m_device, m_detailTexture, mode, count, v);
+    DrawWithDetail(m_device, m_triplanar ? 0 : m_detailTexture, mode, count, v);
 }
 
 // Particles
