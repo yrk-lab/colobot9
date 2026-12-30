@@ -377,6 +377,9 @@ bool CEngine::Create()
 {
     m_size = m_app->GetVideoConfig().size;
 
+    if (!m_device->GetCapabilities().shadowMappingByDefault)
+        m_shadowMapping = false;
+
     // Use the setters to set defaults, because they automatically disable what is not supported
     SetShadowMapping(m_shadowMapping);
     SetShadowMappingQuality(m_qualityShadows);

@@ -138,6 +138,8 @@ bool CMGDevice::Create()
     m_capabilities.maxTextures = 1;
     m_capabilities.shadowMappingSupported = IsShadowMappingSupported();
     m_capabilities.framebufferSupported = IsFramebufferSupported();
+    // most servers draw on the CPU: shadows make a frame about three times as long
+    m_capabilities.shadowMappingByDefault = false;
 
     glClearColor(0, 0, 0, 0);
     glViewport(0, 0, m_config.size.x, m_config.size.y);

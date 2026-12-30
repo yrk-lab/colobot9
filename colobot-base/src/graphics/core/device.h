@@ -118,6 +118,8 @@ struct DeviceCapabilities
     int maxLights = 8;
 
     bool shadowMappingSupported = false;
+    //! Shadow maps on until the player turns them off; false where they make frames much slower
+    bool shadowMappingByDefault = true;
 
     bool framebufferSupported = false;
     int maxRenderbufferSize = 0;
