@@ -31,10 +31,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-
-// libc's: dup(old, new) makes new a copy of old
-extern "C" int dup(int, int);
-
 std::unique_ptr<CSystemUtils> CSystemUtils::Create()
 {
     return std::make_unique<CSystemUtilsPlan9>();
@@ -68,8 +64,8 @@ void CSystemUtilsPlan9::Init(const std::vector<std::string>& args)
     int fd = open((dir + "/log").c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
     if (fd >= 0)
     {
-        dup(fd, 1);
-        dup(fd, 2);
+        dup2(fd, 1);
+        dup2(fd, 2);
         if (fd > 2)
             close(fd);
     }
