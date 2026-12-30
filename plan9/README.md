@@ -1,9 +1,11 @@
 # Colobot on Plan 9
 
-Colobot is C++, and the Plan 9 compilers are C compilers, so the C++
-goes through EDG's C-generating front end (cpfe, built and patched by
-the edg9 repository) and the C it puts out is compiled by 6c on Plan
-9.  The translation runs on a Linux host or on 9front itself.
+Colobot is C++.  On amd64 native/ compiles it with clang (dist/pull
+clang), whose objects 6l links with the Plan 9 C ones.  Elsewhere,
+and with mk 'cxx=edg', the C++ goes through EDG's C-generating front
+end (cpfe, built and patched by the edg9 repository) and the C it puts
+out is compiled by the Plan 9 C compiler; the translation runs on a
+Linux host or on 9front itself.
 Graphics go through minigl (draw3d), a GL 1.1 subset over devdraw's
 triangles, which a GPU driver of draw3d's can draw.
 
@@ -53,10 +55,11 @@ any of them can also be given on mk's command line.
 
 The C lands in out/$objtype.  edg9 must have translated its runtime
 (mk dupok=1) and libc++'s sources (cd libcxx; mk dupok=1 src) for the
-same $objtype.  Then on Plan 9, with this tree there, in native/:
+same $objtype.  Then on Plan 9, with this tree there, in native/
+(cxx=edg is needed on amd64 only, where clang is the default):
 
-	mk; mk test	# links and runs CBot's tests ($home/src/edg9)
-	mk game		# links the game, 6.colobot
+	mk 'cxx=edg'; mk 'cxx=edg' test	# CBot's tests ($home/src/edg9)
+	mk 'cxx=edg' game		# links the game, 6.colobot
 
 and install as below.
 
@@ -133,7 +136,7 @@ CBot and its tests:
 	cd $home/src/colobot9/plan9
 	mk			# CBot's C, about 7 minutes
 	cd native
-	mk; mk test		# 175 tests, 0 failed
+	mk 'cxx=edg'; mk 'cxx=edg' test	# 175 tests, 0 failed
 
 mk in native translates the C that isn't there yet itself, so the two
 mk's in plan9 can be left out; they are what renews the C after a
@@ -144,26 +147,26 @@ The game:
 	cd ..
 	mk 'MINIGL=...' game		# the game's C, 203 units
 	cd native
-	mk 'MINIGL=...' 'FREETYPE=...' game	# 6.colobot
+	mk 'cxx=edg' 'MINIGL=...' 'FREETYPE=...' game	# 6.colobot
 
 The game's C took about 28 minutes (a quarter of it with one mk job,
 the rest with two, NPROC=2; a unit takes 10 to 20 seconds), and
 compiling and linking it one more.
 
-### With clang (cxx=clang)
+### With clang, the default on amd64
 
-native/ can also compile the C++ with clang, from llvm-project's plan9
-branch (its plan9/interop.md), with no translation and no edg9.  cxx
-picks, and edg is the default:
+On amd64 native/ compiles the C++ with clang, from llvm-project's
+plan9 branch (dist/pull clang; its plan9/interop.md), with no
+translation and no edg9:
 
-	mk 'cxx=clang' test	# CBot's tests
-	mk 'cxx=clang' 'MINIGL=...' 'FREETYPE=...' game
-	mk 'cxx=clang' 'MINIGL=...' 'FREETYPE=...' install
+	mk test		# CBot's tests
+	mk 'MINIGL=...' 'FREETYPE=...' game
+	mk 'MINIGL=...' 'FREETYPE=...' install
 
-The game is 6.colobot.clang there, its objects are in
-out/$objtype.clang, and edg9's stay as they are.  Both need sdl9,
-FreeType, minigl and THIRD as above; glm works for clang with or
-without glm.diff.  It is amd64 only.
+The game is 6.colobot.clang there and its objects are in
+out/$objtype.clang.  mk 'cxx=edg' ... builds with edg9 instead, as
+above, with its own objects.  Both need sdl9, FreeType, minigl and
+THIRD as above; glm works for clang with or without glm.diff.
 
 ### On the 4th edition (9legacy), arm
 
@@ -198,7 +201,8 @@ In native/, after mk game:
 
 puts, for the user who runs it:
 
-- 6.colobot in $home/bin/$objtype/colobot;
+- the game (6.colobot.clang, or 6.colobot with edg9) in
+  $home/bin/$objtype/colobot;
 - the data in $home/lib/colobot/data: colobot-data (DATA, default
   ../../data) laid out by ../datainst.rc as its CMake install does
   without translations and music;

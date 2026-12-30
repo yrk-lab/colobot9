@@ -1,12 +1,12 @@
-# Plan 9 side: CBot's tests and the game.  cxx picks the C++ compiler:
-#	mk; mk test; mk game; mk install		# edg9, the default
-#	mk 'cxx=clang'; mk 'cxx=clang' test; ...	# clang
+# Plan 9 side: CBot's tests and the game: mk; mk test; mk game;
+# mk install.  cxx picks the C++ compiler: clang on amd64 (dist/pull
+# clang), edg9 elsewhere; mk 'cxx=edg' ... picks edg9 on amd64 too.
 # edg.mk and clang.mk have what each needs and how it builds.  Their
 # objects and programs are apart, so both can be there at once.
 
 </$objtype/mkfile
 
-cxx=edg
+cxx=`{if(~ $objtype amd64) echo clang; if not echo edg}
 
 # sdl9 (installed: its libraries and SDLINC), minigl and FreeType's
 # libfreetype (builds/plan9): /sys/src/freetype, else a tree with a
