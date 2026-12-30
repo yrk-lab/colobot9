@@ -23,7 +23,9 @@
  *
  * What the GL 3.3 shaders do per pixel is done per vertex or in passes:
  * lighting per vertex, fog as minigl's scale and add, the detail texture
- * as a second pass multiplying at equal depth. See draw3d doc/colobot.md.
+ * as a second pass multiplying at equal depth, or on unit 1, and the
+ * shadow map compared on unit 2 at places in it found per vertex. See
+ * draw3d doc/colobot.md.
  */
 
 #pragma once
@@ -67,6 +69,32 @@ struct MGLighting
     glm::vec3 fogColor{ 0.0f };
 
     void Apply(const MGMatrices& m) const;
+};
+
+/**
+ * The shadow map and the light's regions in it, as the terrain and
+ * object renderers get them: Draw draws with the map on unit 2, each
+ * triangle by the smallest region that holds it, or lit where none does
+ */
+class MGShadows
+{
+public:
+    void SetMap(const Texture& texture);
+    void SetParams(int count, const ShadowParam* params);
+    void Draw(int mode, int count, const Vertex3D* v, const glm::mat4& model);
+
+private:
+    int Region(const glm::vec4& p) const;
+    void Triangles(int mode, int count);
+    void DrawRegion(int region, const Vertex3D* v);
+
+    unsigned int m_map = 0;
+    int m_count = 0;
+    ShadowParam m_params[4];
+    std::vector<glm::vec4> m_world;
+    std::vector<int> m_region;
+    std::vector<unsigned int> m_index[5];   // each region's triangles, then the lit ones
+    std::vector<float> m_coords;
 };
 
 class CMGUIRenderer : public CUIRenderer
@@ -128,6 +156,7 @@ private:
     MGLighting m_lighting;
     unsigned int m_albedoTexture = 0;
     unsigned int m_detailTexture = 0;
+    MGShadows m_shadows;
 };
 
 class CMGObjectRenderer : public CObjectRenderer
@@ -188,6 +217,7 @@ private:
     glm::vec2 m_uvOffset{ 0.0f }, m_uvScale{ 1.0f };
     bool m_triplanar = false;
     std::vector<Vertex3D> m_copy;
+    MGShadows m_shadows;
 };
 
 class CMGParticleRenderer : public CParticleRenderer
@@ -216,21 +246,28 @@ private:
     std::vector<unsigned char> m_colors;
 };
 
-//! Shadow maps are not drawn: the device says it has none
+//! Depth from the light into the shadow map, through a framebuffer of it
 class CMGShadowRenderer : public CShadowRenderer
 {
 public:
-    explicit CMGShadowRenderer(CMGDevice* device) {}
+    explicit CMGShadowRenderer(CMGDevice* device);
 
-    void Begin() override {}
-    void End() override {}
-    void SetProjectionMatrix(const glm::mat4& matrix) override {}
-    void SetViewMatrix(const glm::mat4& matrix) override {}
-    void SetModelMatrix(const glm::mat4& matrix) override {}
-    void SetTexture(const Texture& texture) override {}
-    void SetShadowMap(const Texture& texture) override {}
-    void SetShadowRegion(const glm::vec2& offset, const glm::vec2& scale) override {}
-    void DrawObject(const CVertexBuffer* buffer, bool transparent) override {}
+    void Begin() override;
+    void End() override;
+    void SetProjectionMatrix(const glm::mat4& matrix) override;
+    void SetViewMatrix(const glm::mat4& matrix) override;
+    void SetModelMatrix(const glm::mat4& matrix) override;
+    void SetTexture(const Texture& texture) override;
+    void SetShadowMap(const Texture& texture) override;
+    void SetShadowRegion(const glm::vec2& offset, const glm::vec2& scale) override;
+    void DrawObject(const CVertexBuffer* buffer, bool transparent) override;
+
+private:
+    CMGDevice* const m_device;
+    MGMatrices m_matrices;
+    unsigned int m_framebuffer = 0;
+    unsigned int m_texture = 0;
+    int m_width = 0, m_height = 0;
 };
 
 } // namespace Gfx

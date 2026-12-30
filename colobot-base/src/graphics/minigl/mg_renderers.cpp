@@ -25,9 +25,12 @@
 #include "graphics/core/texture.h"
 #include "graphics/core/transparency.h"
 
+#include "common/logger.h"
+
 #include <glm/ext.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
@@ -172,20 +175,146 @@ void DetailPass(CMGDevice* device, unsigned int detail, GLenum mode, int count, 
     glDisable(GL_BLEND);
 }
 
-//! The albedo drawn, and the detail texture with it or after it
-void DrawWithDetail(CMGDevice* device, unsigned int detail, GLenum mode, int count, const Vertex3D* v)
+//! The albedo drawn, in shadow where shadows says, and the detail texture with it or after it
+void DrawWithDetail(CMGDevice* device, unsigned int detail, GLenum mode, int count, const Vertex3D* v,
+    MGShadows* shadows, const glm::mat4& model)
 {
-    if (DetailUnit(device, detail, v))
-    {
+    bool unit = DetailUnit(device, detail, v);
+
+    if (shadows != nullptr)
+        shadows->Draw(mode, count, v, model);
+    else
         glDrawArrays(mode, 0, count);
+    if (unit)
         DetailUnitOff();
-        return;
-    }
-    glDrawArrays(mode, 0, count);
-    DetailPass(device, detail, mode, count, v);
+    else
+        DetailPass(device, detail, mode, count, v);
+}
+
+void ShadowUnit(unsigned int map, const float* coords)
+{
+    glActiveTexture(GL_TEXTURE2);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, map);
+    glActiveTexture(GL_TEXTURE0);
+    glClientActiveTexture(GL_TEXTURE2);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glTexCoordPointer(3, GL_FLOAT, 3 * sizeof(float), coords);
+    glClientActiveTexture(GL_TEXTURE0);
+}
+
+void ShadowUnitOff()
+{
+    glActiveTexture(GL_TEXTURE2);
+    glDisable(GL_TEXTURE_2D);
+    glActiveTexture(GL_TEXTURE0);
+    glClientActiveTexture(GL_TEXTURE2);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glClientActiveTexture(GL_TEXTURE0);
 }
 
 } // namespace
+
+// Shadows
+
+void MGShadows::SetMap(const Texture& texture)
+{
+    m_map = texture.id;
+}
+
+void MGShadows::SetParams(int count, const ShadowParam* params)
+{
+    m_count = std::min(count, 4);
+    for (int i = 0; i < m_count; i++)
+        m_params[i] = params[i];
+}
+
+//! The first region, the smallest, whose square holds world point p; -1 if none
+int MGShadows::Region(const glm::vec4& p) const
+{
+    for (int k = 0; k < m_count; k++)
+    {
+        glm::vec4 q = m_params[k].matrix * p;
+        float x = q.x / q.w, y = q.y / q.w;
+        if (x >= 0.0f && x <= 1.0f && y >= 0.0f && y <= 1.0f)
+            return k;
+    }
+    return -1;
+}
+
+//! The triangles of count vertices drawn as mode, each in the region its corners all fit, else lit
+void MGShadows::Triangles(int mode, int count)
+{
+    int n = mode == GL_TRIANGLES ? count / 3 : count - 2;
+
+    for (auto& ix : m_index)
+        ix.clear();
+    for (int i = 0; i < n; i++)
+    {
+        unsigned int t[3] = { 0u, i + 1u, i + 2u };     // a fan's
+        if (mode == GL_TRIANGLES)
+        {
+            t[0] = 3 * i;
+            t[1] = 3 * i + 1;
+            t[2] = 3 * i + 2;
+        }
+        else if (mode == GL_TRIANGLE_STRIP)
+        {
+            t[0] = i & 1 ? i + 1 : i;     // every other one turned, to face the same way
+            t[1] = i & 1 ? i : i + 1;
+        }
+        int r = 0;
+        for (unsigned int k : t)
+            r = m_region[k] < 0 || r == 4 ? 4 : std::max(r, m_region[k]);
+        m_index[r].insert(m_index[r].end(), t, t + 3);
+    }
+}
+
+//! The triangles of region r, at their places in the map; r 4 are lit
+void MGShadows::DrawRegion(int r, const Vertex3D* v)
+{
+    std::vector<unsigned int>& ix = m_index[r];
+
+    if (ix.empty())
+        return;
+    if (r == 4)
+    {
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(ix.size()), GL_UNSIGNED_INT, ix.data());
+        return;
+    }
+    const ShadowParam& p = m_params[r];
+    m_coords.resize(3 * m_world.size());
+    for (size_t i = 0; i < m_world.size(); i++)
+    {
+        glm::vec4 q = p.matrix * m_world[i];
+        glm::vec2 uv = glm::vec2(q) / q.w * p.uv_scale + p.uv_offset;
+        m_coords[3*i] = uv.x;
+        m_coords[3*i + 1] = uv.y;
+        m_coords[3*i + 2] = q.z / q.w;
+    }
+    ShadowUnit(m_map, m_coords.data());
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(ix.size()), GL_UNSIGNED_INT, ix.data());
+    ShadowUnitOff();
+}
+
+void MGShadows::Draw(int mode, int count, const Vertex3D* v, const glm::mat4& model)
+{
+    if (m_map == 0 || m_count == 0)
+    {
+        glDrawArrays(mode, 0, count);
+        return;
+    }
+    m_world.resize(count);
+    m_region.resize(count);
+    for (int i = 0; i < count; i++)
+    {
+        m_world[i] = model * glm::vec4(v[i].position, 1.0f);
+        m_region[i] = Region(m_world[i]);
+    }
+    Triangles(mode, count);
+    for (int r = 0; r < 5; r++)
+        DrawRegion(r, v);
+}
 
 void MGMatrices::SetView(const glm::mat4& matrix)
 {
@@ -370,8 +499,8 @@ void CMGTerrainRenderer::SetEmissiveTexture(const Texture& texture) {}
 void CMGTerrainRenderer::SetMaterialParams(float roughness, float metalness, float aoStrength) {}
 void CMGTerrainRenderer::SetMaterialTexture(const Texture& texture) {}
 void CMGTerrainRenderer::SetDetailTexture(const Texture& texture) { m_detailTexture = texture.id; }
-void CMGTerrainRenderer::SetShadowMap(const Texture& texture) {}
-void CMGTerrainRenderer::SetShadowParams(int count, const ShadowParam* params) {}
+void CMGTerrainRenderer::SetShadowMap(const Texture& texture) { m_shadows.SetMap(texture); }
+void CMGTerrainRenderer::SetShadowParams(int count, const ShadowParam* params) { m_shadows.SetParams(count, params); }
 
 void CMGTerrainRenderer::SetLight(const glm::vec4& position, const float& intensity, const glm::vec3& color)
 {
@@ -406,7 +535,7 @@ void CMGTerrainRenderer::DrawObject(const glm::mat4& matrix, const CVertexBuffer
     m_lighting.Apply(m_matrices);
     BindTexture(m_albedoTexture);
     Arrays3D(buffer->Data(), true, true);
-    DrawWithDetail(m_device, m_detailTexture, mode, count, buffer->Data());
+    DrawWithDetail(m_device, m_detailTexture, mode, count, buffer->Data(), &m_shadows, matrix);
 }
 
 // Objects
@@ -447,8 +576,8 @@ void CMGObjectRenderer::SetEmissiveTexture(const Texture& texture) {}
 void CMGObjectRenderer::SetMaterialParams(float roughness, float metalness, float aoStrength) {}
 void CMGObjectRenderer::SetMaterialTexture(const Texture& texture) {}
 void CMGObjectRenderer::SetDetailTexture(const Texture& texture) { m_detailTexture = texture.id; }
-void CMGObjectRenderer::SetShadowMap(const Texture& texture) {}
-void CMGObjectRenderer::SetShadowParams(int count, const ShadowParam* params) {}
+void CMGObjectRenderer::SetShadowMap(const Texture& texture) { m_shadows.SetMap(texture); }
+void CMGObjectRenderer::SetShadowParams(int count, const ShadowParam* params) { m_shadows.SetParams(count, params); }
 void CMGObjectRenderer::SetLighting(bool enabled) { m_lighting.enabled = enabled; }
 
 void CMGObjectRenderer::SetLight(const glm::vec4& position, const float& intensity, const glm::vec3& color)
@@ -554,7 +683,9 @@ void CMGObjectRenderer::Draw(PrimitiveType type, int count, const Vertex3D* v)
     m_matrices.Load();
     m_lighting.Apply(m_matrices);
     Arrays3D(v, true, true);
-    DrawWithDetail(m_device, m_triplanar ? 0 : m_detailTexture, mode, count, v);
+    // in shadow only where lit, as the GL 3.3 shader has it
+    DrawWithDetail(m_device, m_triplanar ? 0 : m_detailTexture, mode, count, v,
+        m_lighting.enabled ? &m_shadows : nullptr, m_matrices.model);
 }
 
 // Particles
@@ -607,5 +738,90 @@ void CMGParticleRenderer::DrawParticle(PrimitiveType type, int count, const Vert
     glEnableClientState(GL_COLOR_ARRAY);
     glColorPointer(4, GL_UNSIGNED_BYTE, 4, Modulate(m_colors, v, count, m_color));
 
+    glDrawArrays(mode, 0, count);
+}
+
+// Shadow map
+
+CMGShadowRenderer::CMGShadowRenderer(CMGDevice* device)
+    : m_device(device)
+{
+}
+
+void CMGShadowRenderer::Begin()
+{
+    if (m_framebuffer == 0)
+        glGenFramebuffers(1, &m_framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 8.0f);
+    m_device->SetDepthTest(true);
+    m_device->SetDepthMask(true);
+    m_device->SetTransparency(TransparencyMode::NONE);
+    m_device->SetCullFace(CullFace::NONE);
+    Unlit();
+    glDisableClientState(GL_NORMAL_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    m_texture = 0;
+}
+
+void CMGShadowRenderer::End()
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(0.0f, 0.0f);
+    glDisable(GL_ALPHA_TEST);
+}
+
+void CMGShadowRenderer::SetProjectionMatrix(const glm::mat4& matrix) { m_matrices.projection = matrix; }
+void CMGShadowRenderer::SetViewMatrix(const glm::mat4& matrix) { m_matrices.SetView(matrix); }
+void CMGShadowRenderer::SetModelMatrix(const glm::mat4& matrix) { m_matrices.model = matrix; }
+// a texture without alpha leaves its depth everywhere: none is read then
+void CMGShadowRenderer::SetTexture(const Texture& texture) { m_texture = texture.alpha ? texture.id : 0; }
+
+void CMGShadowRenderer::SetShadowMap(const Texture& texture)
+{
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texture.id, 0);
+    m_width = texture.size.x;
+    m_height = texture.size.y;
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        GetLogger()->Error("Shadow map framebuffer incomplete\n");
+}
+
+void CMGShadowRenderer::SetShadowRegion(const glm::vec2& offset, const glm::vec2& scale)
+{
+    glViewport(static_cast<int>(m_width * offset.x), static_cast<int>(m_height * offset.y),
+        static_cast<int>(m_width * scale.x), static_cast<int>(m_height * scale.y));
+}
+
+//! Only depth is kept; where transparent, texels under half alpha leave none, as the shader's scissor
+void CMGShadowRenderer::DrawObject(const CVertexBuffer* buffer, bool transparent)
+{
+    GLenum mode = Mode(buffer->GetType());
+    int count = static_cast<int>(buffer->Size());
+
+    if (mode == 0 || count == 0)
+        return;
+
+    const GLsizei stride = sizeof(Vertex3D);
+    auto base = reinterpret_cast<const char*>(buffer->Data());
+
+    m_matrices.Load();
+    if (transparent && m_texture != 0)
+    {
+        BindTexture(m_texture);
+        glEnable(GL_ALPHA_TEST);
+        glAlphaFunc(GL_GEQUAL, 0.5f);
+    }
+    else
+    {
+        BindTexture(0);
+        glDisable(GL_ALPHA_TEST);
+    }
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glVertexPointer(3, GL_FLOAT, stride, base + offsetof(Vertex3D, position));
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glTexCoordPointer(2, GL_FLOAT, stride, base + offsetof(Vertex3D, uv));
     glDrawArrays(mode, 0, count);
 }

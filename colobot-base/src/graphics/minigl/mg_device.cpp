@@ -136,8 +136,8 @@ bool CMGDevice::Create()
     m_capabilities.maxTextureSize = 4096;
     m_capabilities.multitexturingSupported = false;
     m_capabilities.maxTextures = 1;
-    m_capabilities.shadowMappingSupported = false;
-    m_capabilities.framebufferSupported = false;
+    m_capabilities.shadowMappingSupported = IsShadowMappingSupported();
+    m_capabilities.framebufferSupported = IsFramebufferSupported();
 
     glClearColor(0, 0, 0, 0);
     glViewport(0, 0, m_config.size.x, m_config.size.y);
@@ -356,9 +356,29 @@ Texture CMGDevice::CreateTexture(ImageData *data, const TextureCreateParams &par
     return result;
 }
 
+// A shadow map: a depth texture that unit 2 compares with each pixel's
+// depth from the light. Pixels in shadow are drawn at ShadowFail of
+// their colour; the GL 3.3 shader halves only the sun's light. It is
+// held to MaxShadowMap texels a side, drawn by the CPU on most servers.
 Texture CMGDevice::CreateDepthTexture(int width, int height, int depth)
 {
-    return Texture();   // no shadow maps
+    const int MaxShadowMap = 1024;
+    const float ShadowFail = 0.6f;
+    Texture result;
+
+    if (!IsShadowMappingSupported())
+        return result;
+    result.id = NewName();
+    result.size.x = std::min(width, MaxShadowMap);
+    result.size.y = std::min(height, MaxShadowMap);
+    glBindTexture(GL_TEXTURE_2D, result.id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, result.size.x, result.size.y, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FAIL_VALUE_ARB, ShadowFail);
+    m_textures.insert(result.id);
+    return result;
 }
 
 void CMGDevice::UpdateTexture(const Texture& texture, const glm::ivec2& offset, ImageData* data, TextureFormat format)
@@ -552,7 +572,7 @@ void CMGDevice::SetTransparency(TransparencyMode mode)
 
 void CMGDevice::SetColorMask(bool red, bool green, bool blue, bool alpha)
 {
-    // no colour mask in minigl; used only for shadow maps, which are off
+    // used only around shadow maps, whose framebuffer has no colour
 }
 
 void CMGDevice::SetClearColor(const Color &color)
@@ -602,8 +622,14 @@ void CMGDevice::DeleteFramebuffer(std::string name)
 bool CMGDevice::IsAnisotropySupported() { return false; }
 int CMGDevice::GetMaxAnisotropyLevel() { return 1; }
 int CMGDevice::GetMaxSamples() { return 1; }
-bool CMGDevice::IsShadowMappingSupported() { return false; }
+// shadow maps where minigl has ARB_shadow: a server that runs programs
+bool CMGDevice::IsShadowMappingSupported()
+{
+    auto e = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+    return e != nullptr && std::strstr(e, "GL_ARB_shadow ") != nullptr;
+}
 int CMGDevice::GetMaxTextureSize() { return 4096; }
-bool CMGDevice::IsFramebufferSupported() { return false; }
+// a framebuffer of a depth texture alone, for shadow maps
+bool CMGDevice::IsFramebufferSupported() { return IsShadowMappingSupported(); }
 
 } // namespace Gfx
